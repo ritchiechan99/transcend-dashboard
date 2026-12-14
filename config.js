@@ -13,6 +13,6 @@
 // Leave both empty to run the page in DEMO mode with generated sample data.
 // Add ?demo=1 to the page address to force demo mode even when these are filled in.
 window.TRANSCEND_DASHBOARD = {
-  url: "",
-  key: ""
+  url: "https://frorrwhczocchbwgfcuk.supabase.co",
+  key: "sb_publishable_QRZTqp_enOW4aiu7CCSqrw_rg1-m9lg"
 };
