@@ -66,6 +66,12 @@ Each view has three tabs: **Assessment · 12**, **Hunts** and **Live feed** (the
 
 - **Players** (left): every player name, when it was last seen, hunts, hunts won. LIVE marks a
   player with rows in the last 45 seconds.
+- **3D map**: the arena as one big cube cut into 12 × 12 × 6 small cubes (wide × deep × high). Each small cube
+  is shaded by time spent there by the player, the monsters and the boss; objectives (isle, nest, roost) are
+  pins. Drag to turn, scroll to zoom, height slider to look at one band, one hunt or all hunts added up. The
+  data is the game's `heatmap` rows (one per layer per hunt, at most 864 bytes each before base64; format in
+  `index.html` above `HeatCodec`). Hunts from before those rows exist show the player only, from the 1 s
+  flight samples.
 - **All players**: totals, a players table, the latest hunts and a live feed across everyone.
 - **One player**: counts (hunts, won / hunts, monsters downed, hits taken, dodges + close calls,
   knockouts), a chart of hits taken vs dodged per hunt (last 30 hunts), the hunts table and the

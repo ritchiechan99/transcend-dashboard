@@ -298,6 +298,13 @@
   .tl-pick { font: inherit; font-size: 11px; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-strong); padding: 1px 4px; max-width: 360px; }
   .tl-sw { width: 14px; height: 8px; border: 1px solid; display: inline-block; }
   .tl-tick { width: 2px; height: 11px; background: var(--ink); display: inline-block; }
+  .map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 6px; }
+  .map-tools input[type=range] { width: 90px; vertical-align: middle; }
+  .map-wrap { border: 1px solid var(--rule); background: var(--paper); }
+  .map3d { display: block; width: 100%; cursor: grab; touch-action: none; }
+  .map3d:active { cursor: grabbing; }
+  .map-info { font-size: 11px; color: var(--ink-2); margin-top: 6px; display: grid; gap: 1px; }
+  .mini-btn { font: inherit; font-size: 11px; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-strong); padding: 1px 8px; cursor: pointer; }
 </style>
 <script src="config.js"></script>
 </head>
@@ -510,6 +517,12 @@
         if (await fetchMetricEvents(want)) state.evVersion++;
         if (id !== state.reqId) return;
         state.metricError = null;
+        if (state.tab === "map") {
+          const hr = state.rounds.slice(0, r.sel == null ? METRIC_HUNTS_ALL : METRIC_HUNTS_PLAYER);
+          if (await fetchHeat(hr)) state.evVersion++;
+          const one = hr.find((x) => x.round === state.mapRound) || (state.mapRound ? null : hr[0]);
+          if (one && await fallbackHeat(one)) state.evVersion++;
+        }
       } catch (e) { state.metricError = e && e.message ? e.message : String(e); }
       const sig = JSON.stringify([r.sel, r.players, r.rounds, r.feed, r.allRounds, state.showSamples, state.evVersion, state.metricError]);
       if (sig !== state.sig || force) { state.sig = sig; render(); }
@@ -655,6 +668,7 @@
       return;
     }
     if (state.tab === "feed") { view.push(feedCard(true)); main.replaceChildren(...view); return; }
+    if (state.tab === "map") { view.push(mapCard(state.rounds.slice(0, METRIC_HUNTS_ALL))); main.replaceChildren(...view); bindMap(); return; }
     view.push(h("div", { class: "tiles" },
       tile("Players", fmt(ps.length)),
       tile("Hunts", fmt(hunts)),
@@ -710,6 +724,7 @@
       return;
     }
     if (state.tab === "feed") { view.push(feedCard(false)); main.replaceChildren(...view); return; }
+    if (state.tab === "map") { view.push(mapCard(rounds.slice(0, METRIC_HUNTS_PLAYER))); main.replaceChildren(...view); bindMap(); return; }
     const P = summarise(rounds.slice(0, METRIC_HUNTS_PLAYER)).perf;
 
     const note = capped ? "latest " + ROUND_LIMIT + " hunts" : null;
@@ -1359,11 +1374,263 @@
       h("div", { class: "body" }, legend, svg));
   }
 
+  // --- 3D map: the big cube of small cubes (heatmap rows), drawn on a canvas, no 3D library ---
+  const heatCache = new Map();   // round id -> { final, layers: { "12x12x6": { player, monster, boss } }, objectives, fallback }
+  const HEAT_LAYERS = [["player", "Player", [37, 111, 174]], ["monster", "Monsters", [176, 58, 46]], ["boss", "Boss", [214, 128, 26]]];
+
+  function parseObjectives(startDetail) {
+    const s0 = kv(startDetail, "objectives");
+    if (!s0) return [];
+    return s0.split("|").map((x) => { const [kind, p] = x.split(":"); const v = String(p || "").split(",").map(Number); return v.length === 3 && v.every(isFinite) ? { kind, p: v } : null; }).filter(Boolean);
+  }
+
+  async function fetchHeat(rounds) {
+    const need = rounds.filter((r) => { const c = heatCache.get(r.round); return r.round && (!c || !c.final); });
+    let changed = false;
+    for (let i = 0; i < need.length; i += 10) {
+      const chunk = need.slice(i, i + 10), ids = chunk.map((r) => r.round);
+      const rows = await rest("events", { select: "id,round,event,detail:data->>detail", round: "in.(" + ids.map((x) => '"' + x + '"').join(",") + ")",
+        event: "in.(heatmap,hunt_start)", order: "id.asc", limit: 1000 });
+      for (const r of chunk) {
+        const mine = rows.filter((e) => e.round === r.round), layers = {};
+        let objectives = [];
+        for (const e of mine) {
+          if (e.event === "hunt_start") { objectives = parseObjectives(e.detail); continue; }
+          const d = HeatCodec.decode(e.detail || "");
+          if (!d || !d.layer) continue;
+          const key = d.grid.join("x");
+          (layers[key] = layers[key] || {})[d.layer] = d;      // a later checkpoint replaces an earlier one
+        }
+        const old = heatCache.get(r.round);
+        if (!old || JSON.stringify(Object.keys(old.layers)) !== JSON.stringify(Object.keys(layers)) || mine.length !== old.n) changed = true;
+        heatCache.set(r.round, { final: !!r.has_round_end || !isLive(r.last_received), layers, objectives, n: mine.length });
+      }
+    }
+    return changed;
+  }
+
+  // Hunts logged before the game sends heatmap rows: bin the 1 s flight samples (player only) into
+  // the same grid, with the big cube fitted around the path. Only for a single hunt.
+  async function fallbackHeat(rd) {
+    const c = heatCache.get(rd.round);
+    if (!c || Object.keys(c.layers).length || c.fallback !== undefined) return false;
+    const rows = await rest("events", { select: "detail:data->>detail", round: "eq." + rd.round, event: "eq.flight_sample", order: "id.asc", limit: 1000 });
+    const pts = rows.map((e) => ["x", "y", "z"].map((k) => num(kv(e.detail, k)))).filter((p) => p.every((v) => v != null));
+    if (pts.length < 5) { c.fallback = null; return true; }
+    const lo = [0, 1, 2].map((j) => Math.min(...pts.map((p) => p[j]))), hi = [0, 1, 2].map((j) => Math.max(...pts.map((p) => p[j])));
+    const side = Math.max(hi[0] - lo[0], hi[2] - lo[2], 200) * 1.1, cx = (lo[0] + hi[0]) / 2, cz = (lo[2] + hi[2]) / 2;
+    const L = [cx - side / 2, 0, cz - side / 2], H = [cx + side / 2, Math.max(300, hi[1] + 20), cz + side / 2], grid = [12, 6, 12];
+    const counts = new Uint32Array(864);
+    for (const p of pts) {
+      const ix = [0, 1, 2].map((j) => Math.max(0, Math.min(grid[j] - 1, Math.floor(((p[j] - L[j]) / (H[j] - L[j])) * grid[j]))));
+      counts[ix[0] + 12 * (ix[2] + 12 * ix[1])]++;
+    }
+    c.fallback = HeatCodec.decode(HeatCodec.encode(counts, grid, L, H, 1, "player"));
+    return true;
+  }
+
+  // Sum one layer over many hunts (same grid and same big cube only).
+  function heatSet(rounds, gridKey) {
+    const set = { layers: {}, objectives: [], hunts: 0, fallback: false };
+    for (const rd of rounds) {
+      const c = heatCache.get(rd.round);
+      if (!c) continue;
+      let L = c.layers[gridKey];
+      if (!L && c.fallback && rounds.length === 1) { L = { player: c.fallback }; set.fallback = true; }
+      if (!L) continue;
+      set.hunts++;
+      for (const o of c.objectives) if (!set.objectives.some((q) => q.kind === o.kind && q.p.join() === o.p.join())) set.objectives.push(o);
+      for (const k of Object.keys(L)) {
+        const d = L[k], cur = set.layers[k];
+        if (!cur) { set.layers[k] = Object.assign({}, d, { secs: Float32Array.from(d.secs), bytesList: [d.bytes] }); continue; }
+        if (cur.lo.join() !== d.lo.join() || cur.hi.join() !== d.hi.join()) continue;
+        for (let i = 0; i < cur.secs.length; i++) cur.secs[i] += d.secs[i];
+        cur.bytesList.push(d.bytes);
+      }
+    }
+    return set;
+  }
+
+  function gridKeysIn(rounds) {
+    const keys = new Set();
+    for (const rd of rounds) { const c = heatCache.get(rd.round); if (c) Object.keys(c.layers).forEach((k) => keys.add(k)); }
+    return [...keys].sort((a, b) => a.split("x").reduce((x, y) => x * y, 1) - b.split("x").reduce((x, y) => x * y, 1));
+  }
+
+  const mapView = { yaw: -38, pitch: 30, zoom: 1, show: { player: true, monster: true, boss: true, obj: true }, layer: 0, faint: 0.08, grid: "12x6x12", stretch: 3 };
+
+  function mapCard(rounds) {
+    const scored = rounds.filter((rd) => heatCache.has(rd.round));
+    const keys = gridKeysIn(scored);
+    if (keys.length && keys.indexOf(mapView.grid) < 0) mapView.grid = keys.indexOf("12x6x12") >= 0 ? "12x6x12" : keys[0];
+    const withHeat = scored.filter((rd) => { const c = heatCache.get(rd.round); return c && (c.layers[mapView.grid] || c.fallback || Object.keys(c.layers).length === 0); });
+    const pickList = withHeat.slice(0, 40);
+    const sel = h("select", { class: "tl-pick", "aria-label": "Hunt", onchange: (ev) => { state.mapRound = ev.target.value; render(); tick(true); } },
+      h("option", { value: "all", text: "All hunts together (" + scored.filter((rd) => heatCache.get(rd.round).layers[mapView.grid]).length + ")" }),
+      pickList.map((rd) => h("option", { value: rd.round, text: dateTime(rd.started) + " · " + (state.selected == null ? (rd.player || "(no name)") + " · " : "") + (rd.title || rd.stage || "hunt") })));
+    if (pickList.length && (!state.mapRound || (state.mapRound !== "all" && !pickList.some((rd) => rd.round === state.mapRound)))) state.mapRound = pickList[0].round;
+    sel.value = state.mapRound || "all";
+    const scope = !state.mapRound || state.mapRound === "all" ? scored : scored.filter((rd) => rd.round === state.mapRound);
+    const set = heatSet(scope, mapView.grid);
+    const cv = h("canvas", { id: "map3d", class: "map3d", "aria-label": "3D heatmap: the arena as a big cube of small cubes. Drag to turn it, scroll to zoom." });
+    const chk = (k, label, rgb) => {
+      const box = h("input", { type: "checkbox", onchange: (ev) => { mapView.show[k] = ev.target.checked; drawMap(); } });
+      box.checked = mapView.show[k];
+      return h("label", { class: "feed-tools" }, box, rgb ? h("span", { class: "tl-sw", style: "background:rgb(" + rgb + ");border-color:rgb(" + rgb + ")" }) : null, label);
+    };
+    const ny = Object.values(set.layers)[0] ? Object.values(set.layers)[0].grid[1] : Number(mapView.grid.split("x")[1]) || 6;
+    const layerIn = h("input", { type: "range", min: 0, max: ny, step: 1, value: mapView.layer, oninput: (ev) => { mapView.layer = Number(ev.target.value); layerOut.textContent = layerText(); drawMap(); } });
+    const layerText = () => mapView.layer === 0 ? "all heights" : "height band " + mapView.layer + " of " + ny;
+    const layerOut = h("span", { class: "muted", text: layerText() });
+    const faintIn = h("input", { type: "range", min: 0, max: 0.6, step: 0.02, value: mapView.faint, oninput: (ev) => { mapView.faint = Number(ev.target.value); drawMap(); } });
+    const gridSel = keys.length > 1 ? h("select", { class: "tl-pick", onchange: (ev) => { mapView.grid = ev.target.value; render(); } },
+      keys.map((k) => { const [a, b, c] = k.split("x"); return h("option", { value: k, text: a + " × " + c + " × " + b + " cubes" + (k === "12x6x12" ? " (picked)" : "") }); })) : null;
+    if (gridSel) gridSel.value = mapView.grid;
+    const tools = h("div", { class: "map-tools" },
+      HEAT_LAYERS.map(([k, label, rgb]) => set.layers[k] ? chk(k, label, rgb.join(",")) : null), set.objectives.length ? chk("obj", "Objectives") : null,
+      h("label", { class: "feed-tools" }, "Height ", layerIn, layerOut),
+      h("label", { class: "feed-tools" }, "Hide faint ", faintIn),
+      gridSel ? h("label", { class: "feed-tools" }, "Grid ", gridSel, h("span", { class: "muted", text: "(demo: compare sizes)" })) : null,
+      h("button", { type: "button", class: "mini-btn", onclick: () => { Object.assign(mapView, { yaw: -38, pitch: 30, zoom: 1 }); drawMap(); }, text: "Reset view" }));
+    const info = h("div", { id: "mapInfo", class: "map-info" });
+    state.mapSet = set;
+    const empty = !Object.keys(set.layers).length;
+    return h("section", { class: "card" },
+      h("header", null, h("h3", { text: "3D heatmap" }), h("span", { class: "hint" }, "drag to turn · scroll to zoom · ", sel)),
+      h("div", { class: "body" }, empty
+        ? h("div", { class: "empty", text: scored.length ? "No heatmap rows for this hunt yet. The game starts sending them once the recorder is built; older hunts show the player's path from the 1 s samples." : "Loading hunts…" })
+        : [tools, h("div", { class: "map-wrap" }, cv), info]));
+  }
+
+  function drawMap() {
+    const cv = $("map3d"), set = state.mapSet;
+    if (!cv || !set) return;
+    const any = Object.values(set.layers)[0];
+    if (!any) return;
+    const W = Math.max(320, cv.parentElement.clientWidth), H = Math.round(Math.min(520, Math.max(300, W * 0.48)));
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
+    const g = cv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const css = getComputedStyle(document.documentElement);
+    const ink = css.getPropertyValue("--ink").trim(), ink2 = css.getPropertyValue("--ink-2").trim(), grid = css.getPropertyValue("--grid").trim();
+    const [nx, ny, nz] = any.grid, lo = any.lo, hi = any.hi;
+    const sx = hi[0] - lo[0], sz = hi[2] - lo[2], sy = (hi[1] - lo[1]) * mapView.stretch;
+    const S = Math.max(sx, sz);
+    // world -> centred unit box (height stretched so the layers can be read)
+    const U = (x, y, z) => [((x - lo[0]) / S) - sx / S / 2, ((y - lo[1]) * mapView.stretch / S) - sy / S / 2, ((z - lo[2]) / S) - sz / S / 2];
+    const cy = Math.cos(mapView.yaw * Math.PI / 180), syw = Math.sin(mapView.yaw * Math.PI / 180);
+    const cp = Math.cos(mapView.pitch * Math.PI / 180), sp = Math.sin(mapView.pitch * Math.PI / 180);
+    const scale = Math.min(W, H * 1.6) * 0.62 * mapView.zoom;
+    const P = (u) => {
+      const x1 = u[0] * cy - u[2] * syw, z1 = u[0] * syw + u[2] * cy;
+      const y2 = u[1] * cp - z1 * sp, z2 = u[1] * sp + z1 * cp;
+      const f = 2.6 / (2.6 + z2);
+      return [W / 2 + x1 * scale * f, H * 0.54 - y2 * scale * f, z2];
+    };
+    const line = (a, b, color, wdt, dash) => { const p = P(a), q = P(b); g.beginPath(); g.setLineDash(dash || []); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.strokeStyle = color; g.lineWidth = wdt || 1; g.stroke(); g.setLineDash([]); };
+    const X0 = U(lo[0], lo[1], lo[2]), X1 = U(hi[0], hi[1], hi[2]);
+    // floor grid (one line per small cube) and the big cube's edges
+    for (let i = 0; i <= nx; i++) { const x = X0[0] + (i / nx) * (X1[0] - X0[0]); line([x, X0[1], X0[2]], [x, X0[1], X1[2]], grid); }
+    for (let k = 0; k <= nz; k++) { const z = X0[2] + (k / nz) * (X1[2] - X0[2]); line([X0[0], X0[1], z], [X1[0], X0[1], z], grid); }
+    const C = [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]].map(([a, b, c]) => [a ? X1[0] : X0[0], b ? X1[1] : X0[1], c ? X1[2] : X0[2]]);
+    const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    // the boundary circle (radius 1100 m) on the floor, when the cube is the arena
+    if (Math.abs(sx - 2520) < 1 && Math.abs(sz - 2520) < 1) {
+      g.beginPath();
+      for (let a = 0; a <= 64; a++) { const t = (a / 64) * Math.PI * 2, p = P(U(Math.cos(t) * 1100, 0, Math.sin(t) * 1100)); if (a) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
+      g.strokeStyle = ink2; g.globalAlpha = 0.35; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    }
+    // cubes
+    const cubes = [];
+    let shown = 0;
+    for (const [k, , rgb] of HEAT_LAYERS) {
+      const d = set.layers[k];
+      if (!d || !mapView.show[k]) continue;
+      let mx = 0; for (const v of d.secs) if (v > mx) mx = v;
+      if (!mx) continue;
+      for (let y = 0; y < ny; y++) {
+        if (mapView.layer && y !== mapView.layer - 1) continue;
+        for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
+          const v = d.secs[x + nx * (z + nz * y)];
+          if (!v) continue;
+          const t = Math.sqrt(v / mx);
+          if (t < mapView.faint) continue;
+          const a = [lo[0] + (x / nx) * sx, lo[1] + (y / ny) * (hi[1] - lo[1]), lo[2] + (z / nz) * sz];
+          const b = [lo[0] + ((x + 1) / nx) * sx, lo[1] + ((y + 1) / ny) * (hi[1] - lo[1]), lo[2] + ((z + 1) / nz) * sz];
+          const ins = 0.12, A = U(...a), B = U(...b), m = [0, 1, 2].map((j) => (A[j] + B[j]) / 2), hs = [0, 1, 2].map((j) => ((B[j] - A[j]) / 2) * (1 - ins));
+          cubes.push({ m, hs, rgb, t, depth: P(m)[2] });
+          shown++;
+        }
+      }
+    }
+    // the far half of the box first, then cubes back to front, then the near edges
+    const centreDepth = P([0, 0, 0])[2];
+    for (const [i, j] of E) { if ((P(C[i])[2] + P(C[j])[2]) / 2 >= centreDepth) line(C[i], C[j], ink2, 1); }
+    cubes.sort((p, q) => q.depth - p.depth);
+    const faces = [[[-1, 0, 0], [0, 3, 7, 4]], [[1, 0, 0], [1, 2, 6, 5]], [[0, -1, 0], [0, 1, 2, 3]], [[0, 1, 0], [4, 5, 6, 7]], [[0, 0, -1], [0, 1, 5, 4]], [[0, 0, 1], [3, 2, 6, 7]]];
+    for (const c of cubes) {
+      const V = [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]].map((s0) => P([c.m[0] + s0[0] * c.hs[0], c.m[1] + s0[1] * c.hs[1], c.m[2] + s0[2] * c.hs[2]]));
+      const alpha = 0.14 + 0.78 * c.t;
+      for (const [nrm, idx] of faces) {
+        const q = idx.map((i) => V[i]);
+        const area = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]);
+        if (area >= 0) continue;                                     // facing away
+        const shade = nrm[1] === 1 ? 1.12 : nrm[0] !== 0 ? 0.88 : 0.74;
+        const col = c.rgb.map((v) => Math.max(0, Math.min(255, Math.round(v * shade + (1 - c.t) * 70))));
+        g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) g.lineTo(q[i][0], q[i][1]); g.closePath();
+        g.fillStyle = "rgba(" + col.join(",") + "," + alpha.toFixed(3) + ")"; g.fill();
+      }
+    }
+    for (const [i, j] of E) { if ((P(C[i])[2] + P(C[j])[2]) / 2 < centreDepth) line(C[i], C[j], ink2, 1); }
+    // objectives: a pin from the floor
+    if (mapView.show.obj) for (const o of set.objectives) {
+      const top = U(o.p[0], o.p[1], o.p[2]), base = U(o.p[0], lo[1], o.p[2]);
+      line(base, top, ink, 1.5, [3, 3]);
+      const p = P(top);
+      g.beginPath(); g.arc(p[0], p[1], 5, 0, Math.PI * 2); g.fillStyle = ink; g.fill();
+      g.font = "600 11px system-ui, sans-serif"; g.fillStyle = ink; g.fillText(o.kind.toUpperCase(), p[0] + 8, p[1] + 4);
+    }
+    // compass + scale notes
+    const n0p = P(U(lo[0] + sx / 2, lo[1], hi[2])); g.font = "600 11px system-ui, sans-serif"; g.fillStyle = ink2; g.fillText("N", n0p[0] - 3, n0p[1] - 6);
+    const info = $("mapInfo");
+    if (info) {
+      const cell = [sx / nx, (hi[1] - lo[1]) / ny, sz / nz].map((v) => Math.round(v));
+      const parts = [nx + " × " + nz + " × " + ny + " cubes (wide × deep × high), each " + cell[0] + " × " + cell[2] + " m and " + cell[1] + " m tall; height drawn ×" + mapView.stretch + " so the bands can be read"];
+      for (const [k, label] of HEAT_LAYERS) {
+        const d = set.layers[k]; if (!d) continue;
+        let vis = 0, tot = 0; for (const v of d.secs) { if (v > 0) vis++; tot += v; }
+        const avgBytes = d.bytesList ? Math.round(d.bytesList.reduce((a, b) => a + b, 0) / d.bytesList.length) : d.bytes;
+        parts.push(label + ": " + vis + " of " + d.secs.length + " cubes visited, " + Math.round(tot) + " s" + (set.fallback ? "" : ", ~" + avgBytes + " bytes per hunt"));
+      }
+      parts.push(set.fallback ? "From the 1 s flight samples (this hunt has no heatmap rows), cube fitted to the path" : (set.hunts + (set.hunts === 1 ? " hunt" : " hunts") + " · " + shown + " cubes drawn · more solid = more time spent"));
+      info.replaceChildren(...parts.map((t) => h("div", { text: t })));
+    }
+  }
+
+  function bindMap() {
+    const cv = $("map3d");
+    if (!cv) return;
+    let drag = null;
+    cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: mapView.yaw, pitch: mapView.pitch }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      mapView.yaw = drag.yaw + (e.clientX - drag.x) * 0.4;
+      mapView.pitch = Math.max(-5, Math.min(89, drag.pitch + (e.clientY - drag.y) * 0.3));
+      drawMap();
+    });
+    const end = () => { drag = null; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+    cv.addEventListener("wheel", (e) => { e.preventDefault(); mapView.zoom = Math.max(0.5, Math.min(3, mapView.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); drawMap(); }, { passive: false });
+    drawMap();
+  }
+
   function tabs() {
-    const T = [["assess", "Assessment · 12"], ["hunts", "Hunts"], ["feed", "Live feed"]];
+    const T = [["assess", "Assessment · 12"], ["map", "3D map"], ["hunts", "Hunts"], ["feed", "Live feed"]];
     return h("div", { class: "tabs", role: "tablist", "aria-label": "View" }, T.map(([k, label]) =>
       h("button", { type: "button", role: "tab", "aria-selected": state.tab === k ? "true" : "false",
-        onclick: () => { if (state.tab === k) return; state.tab = k; try { localStorage.setItem("tdTab", k); } catch (e) { /* private mode */ } render(); } , text: label })));
+        onclick: () => { if (state.tab === k) return; state.tab = k; try { localStorage.setItem("tdTab", k); } catch (e) { /* private mode */ } render(); if (k === "map") tick(true); } , text: label })));
   }
 
   // --- live event feed ---
@@ -1559,6 +1826,7 @@
     state.seenFeedId = 0;
     state.chartIdx = null;
     state.tlRound = null;
+    state.mapRound = null;
     $("main").classList.add("stale");
     renderPlayers();
     tick(true);
@@ -1569,6 +1837,48 @@
   // queries (players, hunt_rounds, events) the way the SQL views do. Rows dated in the future are
   // hidden until their time comes, so one player's hunt plays out live.
   // ---------------------------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------------------------
+  // Heatmap rows (planned game format, v1). One "heatmap" event per layer per hunt:
+  //   v=1;layer=player|monster|boss;grid=12x12x6;lo=x,y,z;hi=x,y,z;hz=5;samples=N;max=M;enc=dense|sparse;cells=<base64>
+  // The big cube (lo..hi) is cut into nx*ny*nz small cubes; cell index = x + nx*(z + nz*y).
+  // Each value is one byte: round(255 * count / max), at least 1 for any visited cube, so
+  // seconds in a cube = value / 255 * max / hz. dense = one byte per cube in index order;
+  // sparse = [index lo, index hi, value] per visited cube, used when it is smaller. Either way a
+  // layer is never more than nx*ny*nz bytes (864 for 12x12x6) before base64.
+  // ---------------------------------------------------------------------------------------------
+  const HeatCodec = {
+    b64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); },
+    unb64(str) { const s = atob(str); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; },
+    encode(counts, grid, lo, hi, hz, layer) {
+      let max = 0, visited = 0, samples = 0;
+      for (const c of counts) { if (c > max) max = c; if (c > 0) visited++; samples += c; }
+      const n = counts.length, val = (c) => (c <= 0 ? 0 : Math.max(1, Math.round((255 * c) / max)));
+      let enc, bytes;
+      if (visited * 3 < n) {
+        enc = "sparse"; bytes = new Uint8Array(visited * 3);
+        let k = 0;
+        for (let i = 0; i < n; i++) if (counts[i] > 0) { bytes[k++] = i & 255; bytes[k++] = i >> 8; bytes[k++] = val(counts[i]); }
+      } else { enc = "dense"; bytes = new Uint8Array(n); for (let i = 0; i < n; i++) bytes[i] = val(counts[i]); }
+      return "v=1;layer=" + layer + ";grid=" + grid.join("x") + ";lo=" + lo.map((v) => Math.round(v)).join(",") + ";hi=" + hi.map((v) => Math.round(v)).join(",") +
+        ";hz=" + hz + ";samples=" + samples + ";max=" + max + ";enc=" + enc + ";cells=" + HeatCodec.b64(bytes);
+    },
+    // -> { layer, grid:[nx,ny,nz], lo, hi, hz, samples, max, secs: Float32Array (seconds per cube) } or null
+    decode(detail) {
+      const g = (k) => kv(detail, k);
+      if (g("v") !== "1") return null;
+      const grid = String(g("grid") || "").split("x").map(Number), lo = String(g("lo") || "").split(",").map(Number), hi = String(g("hi") || "").split(",").map(Number);
+      if (grid.length !== 3 || lo.length !== 3 || hi.length !== 3 || grid.some((v) => !(v > 0 && v <= 64))) return null;
+      const n = grid[0] * grid[1] * grid[2], max = Number(g("max")) || 0, hz = Number(g("hz")) || 5;
+      const secs = new Float32Array(n);
+      let bytes;
+      try { bytes = HeatCodec.unb64(g("cells") || ""); } catch (e) { return null; }
+      const toS = (v) => (v / 255) * max / hz;
+      if (g("enc") === "sparse") { for (let k = 0; k + 2 < bytes.length; k += 3) { const i = bytes[k] | (bytes[k + 1] << 8); if (i < n) secs[i] = toS(bytes[k + 2]); } }
+      else for (let i = 0; i < Math.min(n, bytes.length); i++) secs[i] = toS(bytes[i]);
+      return { layer: g("layer"), grid, lo, hi, hz, samples: Number(g("samples")) || 0, max, secs, bytes: bytes.length };
+    },
+  };
+
   const Demo = (function () {
     let rows = null, cacheN = -1, cachePlayers = null, cacheRounds = null;
     let seed = 20261214;
@@ -1597,6 +1907,83 @@
       { name: "", skill: 0.5, hunts: 2, span: 6, lastAgo: 100 },
     ];
 
+    // ---- demo heatmaps: realistic 5 Hz paths for the plane and monsters, binned like the game will ----
+    const DEMO_GRIDS = [[8, 4, 8], [12, 6, 12], [16, 8, 16]];   // [x, y (height), z]; the game will send 12 x 6 x 12 only
+    const ARENA = { lo: [-1260, 0, -1260], hi: [1260, 300, 1260] };   // boundary radius 1100 + 160 wall; ceiling 260 + 40
+    const OBJ = {
+      minor_wisps: { kind: "nest", p: [420, 140, -380], r: 220 },
+      minor_kites: { kind: "nest", p: [-520, 180, 300], r: 240 },
+      boss_pyre: { kind: "roost", p: [150, 200, 600], r: 340 },
+      defend_anchor: { kind: "isle", p: [-300, 90, -200], r: 180 },
+      defend_windmill: { kind: "isle", p: [500, 110, 250], r: 170 },
+    };
+    function objectivesDetail(huntId) {
+      const o = OBJ[huntId];
+      return ";arena=" + ARENA.lo.join(",") + ":" + ARENA.hi.join(",") + ";objectives=" + (o ? o.kind + ":" + o.p.join(",") : "");
+    }
+    function simHeat(hunt, skill, durMs, grids) {
+      const o = OBJ[hunt.id], dt = 0.2, steps = Math.max(10, Math.floor(durMs / 1000 / dt));
+      const n = hunt.boss ? 1 : hunt.n;
+      // monsters: each lives a slice of the hunt, roaming its anchor on a wobbly orbit
+      const mons = [];
+      for (let i = 0; i < n; i++) {
+        const born = hunt.boss ? 0 : (i / n) * steps * 0.7, died = hunt.boss ? steps : born + steps * (0.25 + rnd() * 0.25);
+        const a0 = rnd() * Math.PI * 2, spawnFar = 500 + rnd() * 300;
+        mons.push({ born, died, a0, w: (hunt.boss ? 0.16 : 0.3 + rnd() * 0.25) * (rnd() < 0.5 ? -1 : 1), r: o.r * (0.6 + rnd() * 0.6),
+          alt: o.p[1] + (rnd() - 0.5) * 80, from: [o.p[0] + Math.cos(a0) * spawnFar, o.p[1] + 60, o.p[2] + Math.sin(a0) * spawnFar], ph: rnd() * 6 });
+      }
+      const monPos = (m, k) => {
+        const t = (k - m.born) * dt, a = m.a0 + m.w * t + 0.4 * Math.sin(t * 0.7 + m.ph);
+        const rr = m.r * (1 + 0.25 * Math.sin(t * 0.37 + m.ph));
+        let p = [o.p[0] + Math.cos(a) * rr * (hunt.boss ? 1 : 1), m.alt + 35 * Math.sin(t * 0.5 + m.ph), o.p[2] + Math.sin(a * (hunt.boss ? 2 : 1)) * rr * (hunt.boss ? 0.6 : 1)];
+        if (hunt.boss && Math.sin(t * 0.21 + m.ph) > 0.9) p[1] -= 90 * (Math.sin(t * 0.21 + m.ph) - 0.9) * 10;   // dives
+        const ease = Math.min(1, t / 12);                                             // flies in from where it spawned
+        p = p.map((v, j) => m.from[j] + (v - m.from[j]) * ease);
+        p[1] = Math.max(25, Math.min(290, p[1]));
+        return p;
+      };
+      let pos = [0, 140, -900], hdg = 0, spd = 52, jink = 0;
+      const out = {};
+      for (const grid of grids) out[grid.join("x")] = { player: new Uint32Array(grid[0] * grid[1] * grid[2]), monster: new Uint32Array(grid[0] * grid[1] * grid[2]), boss: new Uint32Array(grid[0] * grid[1] * grid[2]) };
+      const bin = (layer, p) => {
+        for (const grid of grids) {
+          const c = [0, 1, 2].map((j) => Math.max(0, Math.min(grid[j] - 1, Math.floor(((p[j] - ARENA.lo[j]) / (ARENA.hi[j] - ARENA.lo[j])) * grid[j]))));
+          out[grid.join("x")][layer][c[0] + grid[0] * (c[2] + grid[2] * c[1])]++;
+        }
+      };
+      for (let k = 0; k < steps; k++) {
+        let tgt = null, best = 1e9;
+        for (const m of mons) {
+          if (k < m.born || k > m.died) continue;
+          const p = monPos(m, k);
+          bin(hunt.boss ? "boss" : "monster", p);
+          const d = Math.hypot(p[0] - pos[0], p[2] - pos[2]);
+          if (d < best) { best = d; tgt = p; }
+        }
+        if (!tgt) tgt = hunt.kind === "defence" ? o.p : [o.p[0], o.p[1], o.p[2]];
+        // steer: pursue, then circle at close range; stay inside the boundary; jink sometimes (evades)
+        const dx = tgt[0] - pos[0], dz = tgt[2] - pos[2], dist = Math.hypot(dx, dz);
+        let want = Math.atan2(dx, dz) * 180 / Math.PI;
+        if (dist < 140 + (1 - skill) * 80) want += 70;
+        if (Math.hypot(pos[0], pos[2]) > 1040) want = Math.atan2(-pos[0], -pos[2]) * 180 / Math.PI;
+        if (jink > 0) { want += 80 * Math.sign(Math.sin(k)); jink--; } else if (rnd() < 0.012) jink = 6;
+        let dh = ((want - hdg + 540) % 360) - 180;
+        hdg += Math.max(-36 * dt, Math.min(36 * dt, dh));
+        spd = Math.max(38, Math.min(70, spd + (rnd() - 0.5) * 3 + (dist > 400 ? 1 : -0.5)));
+        pos[0] += Math.sin(hdg * Math.PI / 180) * spd * dt;
+        pos[2] += Math.cos(hdg * Math.PI / 180) * spd * dt;
+        pos[1] += Math.max(-18 * dt, Math.min(18 * dt, (tgt[1] + 20 - pos[1]) * 0.15)) + (rnd() - 0.5) * 1.5;
+        pos[1] = Math.max(45, Math.min(295, pos[1]));
+        bin("player", pos);
+      }
+      const rows = [];
+      for (const grid of grids) {
+        const g = out[grid.join("x")];
+        for (const layer of ["player", hunt.boss ? "boss" : "monster"]) rows.push(HeatCodec.encode(g[layer], grid, ARENA.lo, ARENA.hi, 5, layer));
+      }
+      return rows;
+    }
+
     function mk(t, base, event, detail, extra) {
       return { t, player: base.player, player_id: base.player_id, session: base.session, round: base.round,
         event, stage: base.stage, mode: base.mode,
@@ -1618,7 +2005,7 @@
       ev("hunt_start", "hunt=" + hunt.id + ";title=" + hunt.title + ";kind=" + hunt.kind + ";contract=Standard;hazard=Clear;threat=" + threat +
         ";timeLimit=" + hunt.time + ";knockoutsAllowed=3;monsters=" + n + (defence ? ";waves=" + Math.ceil(n / 3) + ";settlement=" + hunt.isleId : "") +
         ";frame=skiff_frame;parts=gun:ember_repeater,wings:gaff_wings,engine:cinder_engine,frame:skiff_frame;gunElement=" +
-        hunt.gun + ";damage=12;fireRate=1;maxHull=100;perks=", null, 2);
+        hunt.gun + ";damage=12;fireRate=1;maxHull=100;perks=" + objectivesDetail(hunt.id), null, 2);
       let hull = 100, ko = 0, koT = 0, downed = 0, spawned = 0, stimN = 0, isle = 1, result = null, respawnAt = -1;
       const alive = [];
       const abandonAt = !o.live && rnd() < 0.07 ? 40 + Math.floor(rnd() * 50) : -1;
@@ -1638,6 +2025,7 @@
           // the app was closed mid-hunt: HuntTelemetry writes hunt_end reason=quit, then the round closes
           ev("hunt_end", "won=false;reason=quit;durationMs=" + (sec * 1000) + ";timeLeft=" + (hunt.time - sec) + ";knockouts=" + ko +
             ";downed=" + downed + ";monsters=" + (defence ? spawned : n) + (defence ? ";settlementHp01=" + isle.toFixed(2) : ""), null, 5);
+          for (const d of simHeat(hunt, skill, sec * 1000, DEMO_GRIDS)) ev("heatmap", d, null, 6);
           voidOpen();
           ev("round_end", "completed=False;flagged=False;hunt=" + hunt.id + ";reason=quit", null, 10);
           return t + 2000;
@@ -1780,6 +2168,7 @@
         ";knockouts=" + ko + ";downed=" + downed + ";monsters=" + (defence ? spawned : n) + (defence ? ";settlementHp01=" + isle.toFixed(2) : "") +
         ";stars=" + stars + ";shards=" + (result.won ? 20 + threat * 10 : 0) + ";xp=" + (downed * 15 + (result.won ? 50 : 0)) +
         ";tracks=0;newBest=false;lootKinds=" + Math.min(downed, hunt.loot.length));
+      for (const d of simHeat(hunt, skill, durMs, DEMO_GRIDS)) ev("heatmap", d, null, 4);
       voidOpen();
       ev("round_end", "completed=" + B(result.won) + ";flagged=False;hunt=" + hunt.id + ";reason=" + result.reason + ";stars=" + stars, null, 10);
       return t + 4000;
@@ -1951,8 +2340,9 @@
       else if (path === "hunt_rounds") res = applyQuery(cacheRounds, q);
       else if (path === "events" && q.round) {
         // the assessment's per-hunt fetch: round=in.("a","b"), event=in.(x,y), oldest first, paged
-        const ids = new Set((String(q.round).match(/"([^"]*)"/g) || []).map((x) => x.slice(1, -1)));
-        const evs = new Set(String(q.event || "").replace(/^in\.\(|\)$/g, "").split(",").filter(Boolean));
+        const rq = String(q.round), eq = String(q.event || "");
+        const ids = new Set(rq.indexOf("eq.") === 0 ? [rq.slice(3)] : (rq.match(/"([^"]*)"/g) || []).map((x) => x.slice(1, -1)));
+        const evs = new Set(eq.indexOf("eq.") === 0 ? [eq.slice(3)] : eq.replace(/^in\.\(|\)$/g, "").split(",").filter(Boolean));
         const all = [];
         for (const r of vis) {
           if (!ids.has(r.round) || (evs.size && !evs.has(r.event))) continue;
@@ -1990,7 +2380,7 @@
     if (window.innerWidth === lastW) return;
     lastW = window.innerWidth;
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(drawChart, 150);
+    resizeTimer = setTimeout(() => { drawChart(); drawMap(); }, 150);
   });
   setInterval(() => { if (!document.hidden) tick(false); else setLive(); updateRelative(); }, REFRESH_MS);
   showBanner();
