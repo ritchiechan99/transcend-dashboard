@@ -255,6 +255,9 @@
   select:hover { border-color: var(--or); }
   .mini-btn { font-size: 11.5px; font-weight: 600; color: var(--ink); background: var(--frame); border: 1px solid var(--line); border-radius: 99px; padding: 3px 11px; cursor: pointer; }
   .mini-btn:hover { border-color: var(--or); color: var(--navink); }
+  a.mini-btn { text-decoration: none; display: inline-block; white-space: nowrap; }
+  .map-note { margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; background: var(--navbg); color: var(--navink); font-size: 12px; }
+  .map-note a { font-weight: 700; }
   .chip { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; white-space: nowrap; line-height: 1.5; background: var(--inset); }
   .chip.proxy { color: var(--navink); background: var(--navbg); }
   .chip.none { color: var(--ink-2); }
@@ -397,6 +400,7 @@
       <ol id="crumb" class="crumb" aria-label="Where you are"></ol>
       <div class="topright">
         <div id="live" class="live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span><span class="state" id="liveState">Starting</span> <span id="liveText"></span></span></div>
+        <a id="demoLink" class="mini-btn" hidden></a>
         <button id="themeBtn" class="icon-btn" type="button" aria-label="Switch between light and dark" title="Light / dark">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none"/></svg>
         </button>
@@ -648,7 +652,7 @@
     } else if (DEMO) {
       addKids(b, [h("strong", { text: "Demo mode. " }),
         forcedDemo && cfgUrl && cfgKey
-          ? "Showing generated sample data because the address has ?demo=1. Remove it to see live data."
+          ? ["Showing generated sample hunts, not real players (the address has ?demo=1). ", h("a", { href: demoHref(false), text: "Show live data" }), "."]
           : ["This page is showing generated sample data, not real players. To connect it, paste your Supabase Project URL and publishable key into ",
              h("code", { text: "config.js" }), " (steps in README.md)."]]);
     } else if (state.error) {
@@ -707,7 +711,21 @@
     render();
     if (k === "map") tick(true);
   }
+  // Address of this page with demo data switched on or off (keeps the player and the other settings).
+  function demoHref(on) {
+    const q = new URLSearchParams(location.search);
+    if (on) q.set("demo", "1"); else q.delete("demo");
+    const qs = q.toString();
+    return location.pathname + (qs ? "?" + qs : "") + location.hash;
+  }
   function renderNav() {
+    const link = $("demoLink");
+    if (cfgUrl && cfgKey && !secretKey) {          // there is live data to switch to and from
+      link.hidden = false;
+      link.href = demoHref(!forcedDemo);
+      link.textContent = forcedDemo ? "Show live data" : "Show demo data";
+      link.title = forcedDemo ? "Leave the generated sample data and read the real hunts" : "Generated sample hunts, to see every view filled in";
+    }
     const nav = $("viewNav");
     if (!nav.childElementCount) nav.append(...VIEWS.map(([k, label, d, count]) =>
       h("button", { type: "button", "data-view": k, onclick: () => setTab(k) }, icon(d), h("span", { text: label }),
@@ -1664,11 +1682,15 @@
     const info = h("div", { id: "mapInfo", class: "map-info" });
     state.mapSet = set;
     const empty = !Object.keys(set.layers).length;
+    const demoTip = DEMO ? null : [" ", h("a", { href: demoHref(true), text: "See the demo examples" }), " for a hunt with all three layers."];
+    const note = !set.fallback ? null : h("div", { class: "map-note" }, h("b", { text: "Player path only. " }),
+      DEMO ? "This hunt has only just started, so it has no heatmap rows yet. Pick an earlier hunt for the player, monsters and boss together."
+           : ["This hunt has no heatmap rows, so the monsters and the boss can't be drawn. The game sends them once the build with the heatmap recorder is installed; until then the map shows the player's path from the 1 s flight samples.", demoTip]);
     return h("section", { class: "card" },
       h("header", null, h("h3", { text: "3D heatmap" }), h("span", { class: "hint" }, "drag to turn · scroll to zoom · ", sel)),
       h("div", { class: "body" }, empty
-        ? h("div", { class: "empty", text: scored.length ? "No heatmap rows for this hunt yet. The game starts sending them once the recorder is built; older hunts show the player's path from the 1 s samples." : "Loading hunts…" })
-        : [tools, h("div", { class: "map-wrap" + (glow ? " dark" : "") }, cv), info]));
+        ? h("div", { class: "empty" }, scored.length ? ["No heatmap rows for this hunt yet. The game starts sending them once the build with the heatmap recorder is installed; pick a single hunt to see the player's path from the 1 s samples.", demoTip] : "Loading hunts…")
+        : [note, tools, h("div", { class: "map-wrap" + (glow ? " dark" : "") }, cv), info]));
   }
 
   // Colour ramps for the glow style (dark panel): 256-entry RGB tables, black at zero so layers can be added.

@@ -56,6 +56,10 @@ live status and a light / dark button (the page follows the system setting until
 main number, beside rounded tiles for the rest. On a phone the side panel becomes a strip across the top.
 The look uses the Outfit and Inter typefaces from Google Fonts and falls back to the system font without them.
 
+**Show demo data / Show live data** in the top bar switches between your real hunts and generated sample
+hunts (the same as adding `?demo=1` to the address). Real hunts show only the player's path on the 3D map
+until the game build with the heatmap recorder is installed; the demo shows player, monsters and boss.
+
 - **Assessment**: one tile per attribute (A1 to A11a). The game still only sends raw events; the page works
   the numbers out from them (the last 40 hunts for one player, the last 80 for everyone). Cards are either
   **Proxy** (a hunt event that stands in for the designed moment today: A1 isle kept in defence hunts, A4
