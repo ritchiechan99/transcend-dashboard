@@ -68,7 +68,11 @@ Each view has three tabs: **Assessment · 12**, **Hunts** and **Live feed** (the
   player with rows in the last 45 seconds.
 - **3D map**: the arena as one big cube cut into 12 × 12 × 6 small cubes (wide × deep × high). Each small cube
   is shaded by time spent there by the player, the monsters and the boss; objectives (isle, nest, roost) are
-  pins. Drag to turn, scroll to zoom, height slider to look at one band, one hunt or all hunts added up. The
+  pins. Drag to turn, scroll to zoom, height slider to look at one band, one hunt or all hunts added up.
+  The default **Glow** style draws every small cube as a soft blob on a dark panel: blobs add up along the
+  line of sight, only the busiest spot goes white-hot, shell rims mark the levels, and a dim glow on the floor
+  and far walls shows where and how high. Colour is per layer (player blue, monsters fire, boss green) or one
+  combined heat. **Solid cubes** is the older style. Still plain canvas 2D, no libraries. The
   data is the game's `heatmap` rows (one per layer per hunt, at most 864 bytes each before base64; format in
   `index.html` above `HeatCodec`). Hunts from before those rows exist show the player only, from the 1 s
   flight samples.

@@ -301,6 +301,8 @@
   .map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 6px; }
   .map-tools input[type=range] { width: 90px; vertical-align: middle; }
   .map-wrap { border: 1px solid var(--rule); background: var(--paper); }
+  .map-wrap.dark { border-color: #000; background: #06050b; }
+  .tl-sw.ramp { width: 34px; border: 0; }
   .map3d { display: block; width: 100%; cursor: grab; touch-action: none; }
   .map3d:active { cursor: grabbing; }
   .map-info { font-size: 11px; color: var(--ink-2); margin-top: 6px; display: grid; gap: 1px; }
@@ -1457,7 +1459,7 @@
     return [...keys].sort((a, b) => a.split("x").reduce((x, y) => x * y, 1) - b.split("x").reduce((x, y) => x * y, 1));
   }
 
-  const mapView = { yaw: -38, pitch: 30, zoom: 1, show: { player: true, monster: true, boss: true, obj: true }, layer: 0, faint: 0.08, grid: "12x6x12", stretch: 3 };
+  const mapView = { yaw: -38, pitch: 30, zoom: 1, show: { player: true, monster: true, boss: true, obj: true }, layer: 0, faint: 0.08, grid: "12x6x12", stretch: 3, style: "glow", colour: "layer", shells: true, points: true };
 
   function mapCard(rounds) {
     const scored = rounds.filter((rd) => heatCache.has(rd.round));
@@ -1473,16 +1475,30 @@
     const scope = !state.mapRound || state.mapRound === "all" ? scored : scored.filter((rd) => rd.round === state.mapRound);
     const set = heatSet(scope, mapView.grid);
     const cv = h("canvas", { id: "map3d", class: "map3d", "aria-label": "3D heatmap: the arena as a big cube of small cubes. Drag to turn it, scroll to zoom." });
+    const glow = mapView.style !== "cubes";
     const chk = (k, label, rgb) => {
       const box = h("input", { type: "checkbox", onchange: (ev) => { mapView.show[k] = ev.target.checked; drawMap(); } });
       box.checked = mapView.show[k];
-      return h("label", { class: "feed-tools" }, box, rgb ? h("span", { class: "tl-sw", style: "background:rgb(" + rgb + ");border-color:rgb(" + rgb + ")" }) : null, label);
+      const sw = !rgb ? null : glow
+        ? h("span", { class: "tl-sw ramp", style: "background:" + rampCss(mapView.colour === "heat" ? "fire" : GLOW_RAMP[k]) })
+        : h("span", { class: "tl-sw", style: "background:rgb(" + rgb + ");border-color:rgb(" + rgb + ")" });
+      return h("label", { class: "feed-tools" }, box, sw, label);
+    };
+    const opt = (key, label) => {
+      const box = h("input", { type: "checkbox", onchange: (ev) => { mapView[key] = ev.target.checked; drawMap(); } });
+      box.checked = mapView[key];
+      return h("label", { class: "feed-tools" }, box, label);
+    };
+    const pick = (key, options) => {
+      const el = h("select", { class: "tl-pick", onchange: (ev) => { mapView[key] = ev.target.value; render(); } }, options.map(([v, t]) => h("option", { value: v, text: t })));
+      el.value = mapView[key];
+      return el;
     };
     const ny = Object.values(set.layers)[0] ? Object.values(set.layers)[0].grid[1] : Number(mapView.grid.split("x")[1]) || 6;
-    const layerIn = h("input", { type: "range", min: 0, max: ny, step: 1, value: mapView.layer, oninput: (ev) => { mapView.layer = Number(ev.target.value); layerOut.textContent = layerText(); drawMap(); } });
+    const layerIn = h("input", { type: "range", min: 0, max: ny, step: 1, value: mapView.layer, oninput: (ev) => { mapView.layer = Number(ev.target.value); layerOut.textContent = layerText(); scheduleMap(); } });
     const layerText = () => mapView.layer === 0 ? "all heights" : "height band " + mapView.layer + " of " + ny;
     const layerOut = h("span", { class: "muted", text: layerText() });
-    const faintIn = h("input", { type: "range", min: 0, max: 0.6, step: 0.02, value: mapView.faint, oninput: (ev) => { mapView.faint = Number(ev.target.value); drawMap(); } });
+    const faintIn = h("input", { type: "range", min: 0, max: 0.6, step: 0.02, value: mapView.faint, oninput: (ev) => { mapView.faint = Number(ev.target.value); scheduleMap(); } });
     const gridSel = keys.length > 1 ? h("select", { class: "tl-pick", onchange: (ev) => { mapView.grid = ev.target.value; render(); } },
       keys.map((k) => { const [a, b, c] = k.split("x"); return h("option", { value: k, text: a + " × " + c + " × " + b + " cubes" + (k === "12x6x12" ? " (picked)" : "") }); })) : null;
     if (gridSel) gridSel.value = mapView.grid;
@@ -1490,6 +1506,10 @@
       HEAT_LAYERS.map(([k, label, rgb]) => set.layers[k] ? chk(k, label, rgb.join(",")) : null), set.objectives.length ? chk("obj", "Objectives") : null,
       h("label", { class: "feed-tools" }, "Height ", layerIn, layerOut),
       h("label", { class: "feed-tools" }, "Hide faint ", faintIn),
+      h("label", { class: "feed-tools" }, "Style ", pick("style", [["glow", "Glow"], ["cubes", "Solid cubes"]])),
+      glow ? h("label", { class: "feed-tools" }, "Colour ", pick("colour", [["layer", "By layer"], ["heat", "Combined heat"]])) : null,
+      glow ? opt("shells", "Shell rims") : null,
+      glow ? opt("points", "Points") : null,
       gridSel ? h("label", { class: "feed-tools" }, "Grid ", gridSel, h("span", { class: "muted", text: "(demo: compare sizes)" })) : null,
       h("span", { class: "feed-tools" }, "View ",
         [["3/4", -38, 30], ["Top", 0, 89], ["Front", 0, 4], ["Side", 90, 4]].map(([t, y, pch]) =>
@@ -1501,7 +1521,39 @@
       h("header", null, h("h3", { text: "3D heatmap" }), h("span", { class: "hint" }, "drag to turn · scroll to zoom · ", sel)),
       h("div", { class: "body" }, empty
         ? h("div", { class: "empty", text: scored.length ? "No heatmap rows for this hunt yet. The game starts sending them once the recorder is built; older hunts show the player's path from the 1 s samples." : "Loading hunts…" })
-        : [tools, h("div", { class: "map-wrap" }, cv), info]));
+        : [tools, h("div", { class: "map-wrap" + (glow ? " dark" : "") }, cv), info]));
+  }
+
+  // Colour ramps for the glow style (dark panel): 256-entry RGB tables, black at zero so layers can be added.
+  function ramp(stops) {
+    const t = new Uint8Array(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const v = i / 255;
+      let k = 0;
+      while (k < stops.length - 2 && v > stops[k + 1][0]) k++;
+      const a = stops[k], b = stops[k + 1], f = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0])));
+      for (let j = 0; j < 3; j++) t[i * 3 + j] = Math.round(a[1][j] + (b[1][j] - a[1][j]) * f);
+    }
+    return t;
+  }
+  const RAMPS = {
+    fire: ramp([[0, [0, 0, 0]], [0.12, [34, 0, 70]], [0.3, [112, 10, 150]], [0.5, [204, 32, 100]], [0.7, [246, 112, 22]], [0.88, [255, 200, 40]], [1, [255, 250, 214]]]),
+    ice: ramp([[0, [0, 0, 0]], [0.14, [0, 14, 66]], [0.34, [4, 50, 160]], [0.6, [24, 118, 240]], [0.86, [88, 192, 255]], [1, [226, 244, 255]]]),
+    moss: ramp([[0, [0, 0, 0]], [0.16, [8, 36, 0]], [0.4, [38, 108, 10]], [0.66, [118, 198, 30]], [0.88, [208, 240, 92]], [1, [250, 255, 212]]]),
+  };
+  const GLOW_RAMP = { player: "ice", monster: "fire", boss: "moss" };
+  const rampRgb = (name, v, alpha) => { const t = RAMPS[name], k = Math.round(Math.max(0, Math.min(1, v)) * 255) * 3; return "rgba(" + t[k] + "," + t[k + 1] + "," + t[k + 2] + "," + (alpha == null ? 1 : alpha) + ")"; };
+  const rampCss = (name) => "linear-gradient(90deg," + [0.14, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map((v) => rampRgb(name, v)).join(",") + ")";
+  let mapOff = null, mapRaf = 0, mapFast = false, mapRest = 0;
+  const GAUSS = new Float32Array(257);   // exp(-q / 2) for q = 0 .. 7.3
+  for (let i = 0; i < 257; i++) GAUSS[i] = Math.exp(-0.5 * i / 35);
+  // While the view is being turned or zoomed the glow is drawn at half size; it sharpens once the view rests.
+  function scheduleMap() {
+    mapFast = true;
+    clearTimeout(mapRest);
+    mapRest = setTimeout(() => { mapFast = false; drawMap(); }, 180);
+    if (mapRaf) return;
+    mapRaf = requestAnimationFrame(() => { mapRaf = 0; drawMap(); });
   }
 
   function drawMap() {
@@ -1509,108 +1561,308 @@
     if (!cv || !set) return;
     const any = Object.values(set.layers)[0];
     if (!any) return;
-    const W = Math.max(320, cv.parentElement.clientWidth), H = Math.round(Math.min(520, Math.max(300, W * 0.48)));
+    const glow = mapView.style !== "cubes";
+    const W = Math.max(320, cv.parentElement.clientWidth), H = Math.round(Math.min(600, Math.max(320, W * 0.5)));
     const dpr = window.devicePixelRatio || 1;
     cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
     const g = cv.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const css = getComputedStyle(document.documentElement);
-    const ink = css.getPropertyValue("--ink").trim(), ink2 = css.getPropertyValue("--ink-2").trim(), grid = css.getPropertyValue("--grid").trim();
+    const ink = css.getPropertyValue("--ink").trim(), ink2 = css.getPropertyValue("--ink-2").trim();
+    const col = glow
+      ? { far: "rgba(255,255,255,0.2)", near: "rgba(255,255,255,0.5)", grid: "rgba(255,255,255,0.055)", text: "rgba(255,255,255,0.62)", pin: "#ffffff", ring: "rgba(255,255,255,0.28)" }
+      : { far: ink2, near: ink2, grid: css.getPropertyValue("--grid").trim(), text: ink2, pin: ink, ring: ink2 };
+    if (glow) {
+      const bg = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2);
+      bg.addColorStop(0, "#0d0b18"); bg.addColorStop(1, "#040308");
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    }
+
     const [nx, ny, nz] = any.grid, lo = any.lo, hi = any.hi;
     const sx = hi[0] - lo[0], sz = hi[2] - lo[2], sy = (hi[1] - lo[1]) * mapView.stretch;
     const S = Math.max(sx, sz);
-    // world -> centred unit box (height stretched so the layers can be read)
+    // world -> centred unit box (height stretched so the bands can be read)
     const U = (x, y, z) => [((x - lo[0]) / S) - sx / S / 2, ((y - lo[1]) * mapView.stretch / S) - sy / S / 2, ((z - lo[2]) / S) - sz / S / 2];
-    const cy = Math.cos(mapView.yaw * Math.PI / 180), syw = Math.sin(mapView.yaw * Math.PI / 180);
+    const cyw = Math.cos(mapView.yaw * Math.PI / 180), syw = Math.sin(mapView.yaw * Math.PI / 180);
     const cp = Math.cos(mapView.pitch * Math.PI / 180), sp = Math.sin(mapView.pitch * Math.PI / 180);
     let scale = 1, offX = 0, offY = 0;
     // view space: x right, y up, z away from the camera (camera at z = -CAM). Positive pitch looks down from above.
     const CAM = 2.6;
     const Vw = (u) => {
-      const x1 = u[0] * cy - u[2] * syw, z1 = u[0] * syw + u[2] * cy;
+      const x1 = u[0] * cyw - u[2] * syw, z1 = u[0] * syw + u[2] * cyw;
       return [x1, u[1] * cp + z1 * sp, -u[1] * sp + z1 * cp];
     };
     const P = (u) => {
       const v = Vw(u), f = CAM / (CAM + v[2]);
       return [W / 2 + (v[0] * f - offX) * scale, H / 2 - (v[1] * f - offY) * scale, v[2]];
     };
-    {   // fit the big cube to the canvas from any angle, then apply the zoom
-      const bx = [lo[0], hi[0]], by = [lo[1], hi[1]], bz = [lo[2], hi[2]];
+    {   // fit the big cube to the canvas from any angle (room for the axis labels), then apply the zoom
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      for (const a of bx) for (const b of by) for (const c of bz) {
+      for (const a of [lo[0], hi[0]]) for (const b of [lo[1], hi[1]]) for (const c of [lo[2], hi[2]]) {
         const v = Vw(U(a, b, c)), f = CAM / (CAM + v[2]);
         x0 = Math.min(x0, v[0] * f); x1 = Math.max(x1, v[0] * f); y0 = Math.min(y0, v[1] * f); y1 = Math.max(y1, v[1] * f);
       }
       offX = (x0 + x1) / 2; offY = (y0 + y1) / 2;
-      scale = Math.min((W - 30) / (x1 - x0), (H - 30) / (y1 - y0)) * mapView.zoom;
+      scale = Math.min((W - 110) / (x1 - x0), (H - 70) / (y1 - y0)) * mapView.zoom;
     }
     const line = (a, b, color, wdt, dash) => { const p = P(a), q = P(b); g.beginPath(); g.setLineDash(dash || []); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.strokeStyle = color; g.lineWidth = wdt || 1; g.stroke(); g.setLineDash([]); };
+    const quad = (pts, fill) => { g.beginPath(); pts.forEach((u, i) => { const p = P(u); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); g.fillStyle = fill; g.fill(); };
     const X0 = U(lo[0], lo[1], lo[2]), X1 = U(hi[0], hi[1], hi[2]);
-    // floor grid (one line per small cube) and the big cube's edges
-    for (let i = 0; i <= nx; i++) { const x = X0[0] + (i / nx) * (X1[0] - X0[0]); line([x, X0[1], X0[2]], [x, X0[1], X1[2]], grid); }
-    for (let k = 0; k <= nz; k++) { const z = X0[2] + (k / nz) * (X1[2] - X0[2]); line([X0[0], X0[1], z], [X1[0], X0[1], z], grid); }
+    const ux = (i) => X0[0] + (i / nx) * (X1[0] - X0[0]), uy = (j) => X0[1] + (j / ny) * (X1[1] - X0[1]), uz = (k) => X0[2] + (k / nz) * (X1[2] - X0[2]);
+    // floor grid (one line per small cube)
+    for (let i = 0; i <= nx; i++) line([ux(i), X0[1], X0[2]], [ux(i), X0[1], X1[2]], col.grid);
+    for (let k = 0; k <= nz; k++) line([X0[0], X0[1], uz(k)], [X1[0], X0[1], uz(k)], col.grid);
     const C = [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]].map(([a, b, c]) => [a ? X1[0] : X0[0], b ? X1[1] : X0[1], c ? X1[2] : X0[2]]);
     const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
-    // the boundary circle (radius 1100 m) on the floor, when the cube is the arena
-    if (Math.abs(sx - 2520) < 1 && Math.abs(sz - 2520) < 1) {
+    const isArena = Math.abs(sx - 2520) < 1 && Math.abs(sz - 2520) < 1;
+    const cxw = (lo[0] + hi[0]) / 2, czw = (lo[2] + hi[2]) / 2;
+    if (isArena) {   // the boundary circle (radius 1100 m) on the floor
       g.beginPath();
-      for (let a = 0; a <= 64; a++) { const t = (a / 64) * Math.PI * 2, p = P(U(Math.cos(t) * 1100, 0, Math.sin(t) * 1100)); if (a) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
-      g.strokeStyle = ink2; g.globalAlpha = 0.35; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      for (let a = 0; a <= 72; a++) { const t = (a / 72) * Math.PI * 2, p = P(U(cxw + Math.cos(t) * 1100, lo[1], czw + Math.sin(t) * 1100)); if (a) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
+      g.strokeStyle = col.ring; g.globalAlpha = glow ? 1 : 0.35; g.setLineDash([4, 4]); g.lineWidth = 1; g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
     }
-    // cubes
-    const cubes = [];
-    let shown = 0;
-    for (const [k, , rgb] of HEAT_LAYERS) {
-      const d = set.layers[k];
-      if (!d || !mapView.show[k]) continue;
-      let mx = 0; for (const v of d.secs) if (v > mx) mx = v;
-      if (!mx) continue;
+
+    // cells to draw, per layer: t = sqrt(time in the cube / the layer's busiest cube)
+    const cellsOf = (secs) => {
+      let mx = 0; for (const v of secs) if (v > mx) mx = v;
+      const out = [];
+      if (!mx) return out;
       for (let y = 0; y < ny; y++) {
         if (mapView.layer && y !== mapView.layer - 1) continue;
         for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
-          const v = d.secs[x + nx * (z + nz * y)];
+          const v = secs[x + nx * (z + nz * y)];
           if (!v) continue;
           const t = Math.sqrt(v / mx);
           if (t < mapView.faint) continue;
-          const a = [lo[0] + (x / nx) * sx, lo[1] + (y / ny) * (hi[1] - lo[1]), lo[2] + (z / nz) * sz];
-          const b = [lo[0] + ((x + 1) / nx) * sx, lo[1] + ((y + 1) / ny) * (hi[1] - lo[1]), lo[2] + ((z + 1) / nz) * sz];
-          const ins = 0.12, A = U(...a), B = U(...b), m = [0, 1, 2].map((j) => (A[j] + B[j]) / 2), hs = [0, 1, 2].map((j) => ((B[j] - A[j]) / 2) * (1 - ins));
-          cubes.push({ m, hs, rgb, t, depth: P(m)[2] });
-          shown++;
+          out.push({ x, y, z, t, m: [(ux(x) + ux(x + 1)) / 2, (uy(y) + uy(y + 1)) / 2, (uz(z) + uz(z + 1)) / 2],
+            hs: [(ux(1) - ux(0)) / 2, (uy(1) - uy(0)) / 2, (uz(1) - uz(0)) / 2] });
         }
       }
-    }
-    // the far half of the box first, then cubes back to front, then the near edges
-    const centreDepth = P([0, 0, 0])[2];
-    for (const [i, j] of E) { if ((P(C[i])[2] + P(C[j])[2]) / 2 >= centreDepth) line(C[i], C[j], ink2, 1); }
-    cubes.sort((p, q) => q.depth - p.depth);
-    const faces = [[[-1, 0, 0], [0, 3, 7, 4]], [[1, 0, 0], [1, 2, 6, 5]], [[0, -1, 0], [0, 1, 2, 3]], [[0, 1, 0], [4, 5, 6, 7]], [[0, 0, -1], [0, 1, 5, 4]], [[0, 0, 1], [3, 2, 6, 7]]];
-    for (const c of cubes) {
-      const V = [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]].map((s0) => P([c.m[0] + s0[0] * c.hs[0], c.m[1] + s0[1] * c.hs[1], c.m[2] + s0[2] * c.hs[2]]));
-      const alpha = 0.14 + 0.78 * c.t;
-      for (const [nrm, idx] of faces) {
-        const q = idx.map((i) => V[i]);
-        // facing the camera? (face normal in view space against the ray from the camera to the face)
-        const nv = Vw(nrm), fc = Vw([c.m[0] + nrm[0] * c.hs[0], c.m[1] + nrm[1] * c.hs[1], c.m[2] + nrm[2] * c.hs[2]]);
-        if (nv[0] * fc[0] + nv[1] * fc[1] + nv[2] * (fc[2] + CAM) >= 0) continue;
-        const shade = nrm[1] === 1 ? 1.12 : nrm[0] !== 0 ? 0.88 : 0.74;
-        const col = c.rgb.map((v) => Math.max(0, Math.min(255, Math.round(v * shade + (1 - c.t) * 70))));
-        g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) g.lineTo(q[i][0], q[i][1]); g.closePath();
-        g.fillStyle = "rgba(" + col.join(",") + "," + alpha.toFixed(3) + ")"; g.fill();
+      return out;
+    };
+    const active = HEAT_LAYERS.filter(([k]) => set.layers[k] && mapView.show[k]);
+    const centreDepth = Vw([0, 0, 0])[2];
+    const edgeDepth = ([i, j]) => (Vw(C[i])[2] + Vw(C[j])[2]) / 2;
+    let shown = 0, legend = [];
+
+    if (!glow) {
+      // ---------- cubes style: solid small cubes, painted back to front ----------
+      const cubes = [];
+      for (const [k, , rgb] of active) for (const c of cellsOf(set.layers[k].secs)) { cubes.push({ m: c.m, hs: c.hs.map((v) => v * 0.88), rgb, t: c.t, depth: Vw(c.m)[2] }); shown++; }
+      for (const e of E) if (edgeDepth(e) >= centreDepth) line(C[e[0]], C[e[1]], col.far, 1);
+      cubes.sort((p, q) => q.depth - p.depth);
+      const faces = [[[-1, 0, 0], [0, 3, 7, 4]], [[1, 0, 0], [1, 2, 6, 5]], [[0, -1, 0], [0, 1, 2, 3]], [[0, 1, 0], [4, 5, 6, 7]], [[0, 0, -1], [0, 1, 5, 4]], [[0, 0, 1], [3, 2, 6, 7]]];
+      for (const c of cubes) {
+        const V = [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]].map((s0) => P([c.m[0] + s0[0] * c.hs[0], c.m[1] + s0[1] * c.hs[1], c.m[2] + s0[2] * c.hs[2]]));
+        const alpha = 0.14 + 0.78 * c.t;
+        for (const [nrm, idx] of faces) {
+          // facing the camera? (face normal in view space against the ray from the camera to the face)
+          const nv = Vw(nrm), fc = Vw([c.m[0] + nrm[0] * c.hs[0], c.m[1] + nrm[1] * c.hs[1], c.m[2] + nrm[2] * c.hs[2]]);
+          if (nv[0] * fc[0] + nv[1] * fc[1] + nv[2] * (fc[2] + CAM) >= 0) continue;
+          const shade = nrm[1] === 1 ? 1.12 : nrm[0] !== 0 ? 0.88 : 0.74;
+          const rgb = c.rgb.map((v) => Math.max(0, Math.min(255, Math.round(v * shade + (1 - c.t) * 70))));
+          const q = idx.map((i) => V[i]);
+          g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) g.lineTo(q[i][0], q[i][1]); g.closePath();
+          g.fillStyle = "rgba(" + rgb.join(",") + "," + alpha.toFixed(3) + ")"; g.fill();
+        }
+      }
+    } else {
+      // ---------- glow style: every cube is a soft blob; blobs add up along the line of sight ----------
+      // One group per layer (its own colour ramp), or all layers added into one "fire" heat.
+      const groups = [];
+      if (mapView.colour === "heat" && active.length) {
+        const sum = new Float32Array(nx * ny * nz);
+        for (const [k] of active) { const sv = set.layers[k].secs; for (let i = 0; i < sum.length; i++) sum[i] += sv[i]; }
+        groups.push({ ramp: "fire", label: "All layers", cells: cellsOf(sum) });
+      } else for (const [k, label] of active) groups.push({ ramp: GLOW_RAMP[k], label, cells: cellsOf(set.layers[k].secs) });
+      legend = groups.filter((q) => q.cells.length);
+
+      const farX = Vw([X0[0], 0, 0])[2] > Vw([X1[0], 0, 0])[2] ? X0[0] : X1[0];
+      const farZ = Vw([0, 0, X0[2]])[2] > Vw([0, 0, X1[2]])[2] ? X0[2] : X1[2];
+      // a faint floor, height lines on the two far walls, then the far edges of the box
+      quad([[X0[0], X0[1], X0[2]], [X1[0], X0[1], X0[2]], [X1[0], X0[1], X1[2]], [X0[0], X0[1], X1[2]]], "rgba(255,255,255,0.022)");
+      for (let j = 1; j < ny; j++) { line([farX, uy(j), X0[2]], [farX, uy(j), X1[2]], col.grid); line([X0[0], uy(j), farZ], [X1[0], uy(j), farZ], col.grid); }
+      for (const e of E) if (edgeDepth(e) >= centreDepth) line(C[e[0]], C[e[1]], col.far, 1);
+
+      // The volume: each cube is a 3D Gaussian, splatted as its projected ellipse into a half-size
+      // buffer. Blobs add up along the line of sight, the exposure is set from the brightest pixel
+      // (only the peak goes white-hot), and the result goes through the colour ramp and is added on.
+      const DS = mapFast ? 2 : 1, bw = Math.ceil(W / DS), bh = Math.ceil(H / DS), K = 0.85;
+      let bx0 = bw, by0 = bh, bx1 = -1, by1 = -1;   // the part of the buffer the blobs touch
+      const splat = (buf, m, hs, wgt) => {
+        const pc = P(m), px = pc[0] / DS, py = pc[1] / DS;
+        let a = 1.2 / (DS * DS), b = 0, d = a;   // 2D covariance of the projected blob (never thinner than a pixel)
+        for (let j = 0; j < 3; j++) {
+          if (!hs[j]) continue;
+          const e = [0, 0, 0]; e[j] = hs[j];
+          const p1 = P([m[0] + e[0], m[1] + e[1], m[2] + e[2]]), p0 = P([m[0] - e[0], m[1] - e[1], m[2] - e[2]]);
+          const ax = ((p1[0] - p0[0]) / 2 / DS) * K, ay = ((p1[1] - p0[1]) / 2 / DS) * K;
+          a += ax * ax; b += ax * ay; d += ay * ay;
+        }
+        const det = a * d - b * b;
+        if (det <= 1e-6) return;
+        const ia = d / det, ib = -b / det, id = a / det;
+        const rx = Math.ceil(2.7 * Math.sqrt(a)), ry = Math.ceil(2.7 * Math.sqrt(d));
+        const x0 = Math.max(0, Math.floor(px - rx)), x1 = Math.min(bw - 1, Math.ceil(px + rx));
+        const y0 = Math.max(0, Math.floor(py - ry)), y1 = Math.min(bh - 1, Math.ceil(py + ry));
+        if (x0 > x1 || y0 > y1) return;
+        if (x0 < bx0) bx0 = x0; if (x1 > bx1) bx1 = x1; if (y0 < by0) by0 = y0; if (y1 > by1) by1 = y1;
+        for (let y = y0; y <= y1; y++) {
+          const dy = y + 0.5 - py;
+          let o = y * bw + x0;
+          for (let x = x0; x <= x1; x++, o++) {
+            const dx = x + 0.5 - px, q = dx * dx * ia + 2 * dx * dy * ib + dy * dy * id;
+            if (q < 7.3) buf[o] += wgt * GAUSS[(q * 35) | 0];
+          }
+        }
+      };
+      if (!mapOff) mapOff = document.createElement("canvas");
+      if (mapOff.width !== bw || mapOff.height !== bh) { mapOff.width = bw; mapOff.height = bh; }
+      const octx = mapOff.getContext("2d");
+      const LEVELS = [0.2, 0.42, 0.64, 0.84];
+      const hsx = (ux(1) - ux(0)) / 2, hsy = (uy(1) - uy(0)) / 2, hsz = (uz(1) - uz(0)) / 2;
+      // a wall or floor seen nearly edge-on fades out instead of smearing into a streak
+      const facing = (n) => { const f = Math.abs(Vw(n)[2]); return Math.max(0, Math.min(1, (f - 0.05) / 0.2)); };
+      const faceX = facing([1, 0, 0]), faceY = facing([0, 1, 0]), faceZ = facing([0, 0, 1]);
+      const drawn = [];
+      for (const grp of groups) {
+        if (!grp.cells.length) continue;
+        const vol = new Float32Array(bw * bh), foot = new Float32Array(bw * bh);
+        // footprints: the busiest value along each axis, as a dim glow on the floor and the two far walls
+        const fl = new Float32Array(nx * nz), wx = new Float32Array(nz * ny), wz = new Float32Array(nx * ny);
+        for (const c of grp.cells) {
+          shown++;
+          splat(vol, c.m, c.hs, c.t);
+          if (c.t > fl[c.x + nx * c.z]) fl[c.x + nx * c.z] = c.t;
+          if (c.t > wx[c.z + nz * c.y]) wx[c.z + nz * c.y] = c.t;
+          if (c.t > wz[c.x + nx * c.y]) wz[c.x + nx * c.y] = c.t;
+        }
+        const mid = (f, i) => (f(i) + f(i + 1)) / 2;
+        if (faceY) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const t = fl[x + nx * z]; if (t) splat(foot, [mid(ux, x), X0[1], mid(uz, z)], [hsx, 0, hsz], t * faceY); }
+        if (faceX) for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) { const t = wx[z + nz * y]; if (t) splat(foot, [farX, mid(uy, y), mid(uz, z)], [0, hsy, hsz], t * 0.7 * faceX); }
+        if (faceZ) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const t = wz[x + nx * y]; if (t) splat(foot, [mid(ux, x), mid(uy, y), farZ], [hsx, hsy, 0], t * 0.7 * faceZ); }
+        let peak = 1;
+        for (let y = by0; y <= by1; y++) for (let i = y * bw + bx0, e = y * bw + bx1; i <= e; i++) if (vol[i] > peak) peak = vol[i];
+        for (let y = by0; y <= by1; y++) for (let i = y * bw + bx0, e = y * bw + bx1; i <= e; i++) if (vol[i] > 0) vol[i] = Math.min(1, Math.pow(vol[i] / peak, 0.72));
+        drawn.push({ vol, foot, lut: RAMPS[grp.ramp] });
+      }
+      if (drawn.length) {
+        // One picture for all layers. Where layers overlap, the stronger one sets the colour (adding
+        // them would wash every overlap out to white); each layer's shell rims stay visible on top.
+        const img = octx.createImageData(bw, bh), out = img.data, shells = mapView.shells;
+        for (let y = by0; y <= by1; y++) for (let x = bx0, i = y * bw + bx0; x <= bx1; x++, i++) {
+          let r = 0, gg = 0, b = 0, sw = 0, er = 0, eg = 0, eb = 0;
+          for (const d of drawn) {
+            const lut = d.lut;
+            let v = d.vol[i];
+            if (v > 0.004) {
+              if (shells && v > 0.02) {
+                // shells: a small step up at each level, and a bright rim where the glow crosses it
+                let bi = 0; while (bi < LEVELS.length && v >= LEVELS[bi]) bi++;
+                const vl = d.vol;
+                const gx = ((x + 1 < bw ? vl[i + 1] : v) - (x ? vl[i - 1] : v)) / 2, gy = ((y + 1 < bh ? vl[i + bw] : v) - (y ? vl[i - bw] : v)) / 2;
+                const gm = Math.sqrt(gx * gx + gy * gy) + 1e-5;
+                let rim = 0;   // 1 on a level line, fading to 0 about a pixel either side
+                for (const L of LEVELS) { const q = 1.2 - Math.abs(v - L) / gm * DS / 1.1; if (q > rim) rim = q; }
+                if (bi) { const b0 = LEVELS[bi - 1], b1 = bi < LEVELS.length ? LEVELS[bi] : 1; v += ((b0 + b1) / 2 - v) * 0.3; }
+                if (rim > 0) { if (rim > 1) rim = 1; const k = Math.round(Math.min(1, v + 0.16) * 255) * 3; er += lut[k] * 0.5 * rim; eg += lut[k + 1] * 0.5 * rim; eb += lut[k + 2] * 0.5 * rim; }
+              }
+              const k = Math.round(v * 255) * 3, w = v * v * v * v;
+              r += lut[k] * w; gg += lut[k + 1] * w; b += lut[k + 2] * w; sw += w;
+            }
+            const f = d.foot[i];
+            if (f > 0.004) { const k = Math.round(0.44 * (1 - Math.exp(-1.5 * f)) * 255) * 3; er += lut[k]; eg += lut[k + 1]; eb += lut[k + 2]; }
+          }
+          const o = i * 4;
+          if (sw > 0) { r /= sw; gg /= sw; b /= sw; }
+          out[o] = Math.min(255, r + er); out[o + 1] = Math.min(255, gg + eg); out[o + 2] = Math.min(255, b + eb); out[o + 3] = 255;
+        }
+        octx.putImageData(img, 0, 0);
+        g.globalCompositeOperation = "lighter";
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+        g.drawImage(mapOff, 0, 0, bw, bh, 0, 0, bw * DS, bh * DS);
+        g.globalCompositeOperation = "source-over";
+      }
+      // the data points themselves: one dot per visited cube
+      if (mapView.points) for (const grp of groups) for (const c of grp.cells) {
+        const p = P(c.m);
+        g.beginPath(); g.arc(p[0], p[1], 0.8 + 1.1 * c.t, 0, Math.PI * 2);
+        g.fillStyle = rampRgb(grp.ramp, 0.8 + 0.2 * c.t, 0.5 + 0.4 * c.t); g.fill();
       }
     }
-    for (const [i, j] of E) { if ((P(C[i])[2] + P(C[j])[2]) / 2 < centreDepth) line(C[i], C[j], ink2, 1); }
+    for (const e of E) if (edgeDepth(e) < centreDepth) line(C[e[0]], C[e[1]], col.near, 1);
+
+    // axis ticks on the two floor edges nearest the camera and on the left-most upright edge
+    g.font = "10px system-ui, sans-serif"; g.fillStyle = col.text; g.textBaseline = "middle";
+    const centre2 = P([0, X0[1], 0]);
+    const tickStep = niceStep(Math.max(sx, sz) / 5);
+    const outward = (u, dist) => { const p = P(u), dx = p[0] - centre2[0], dy = p[1] - centre2[1], l = Math.hypot(dx, dy) || 1; return [p[0] + (dx / l) * dist, p[1] + (dy / l) * dist]; };
+    const nearZ = Vw([0, X0[1], X0[2]])[2] < Vw([0, X0[1], X1[2]])[2] ? lo[2] : hi[2];
+    const nearX = Vw([X0[0], X0[1], 0])[2] < Vw([X1[0], X0[1], 0])[2] ? lo[0] : hi[0];
+    const rel = (v, c) => Math.round(v - (isArena ? c : 0));
+    g.textAlign = "center";
+    for (let v = Math.ceil((lo[0] - (isArena ? cxw : 0)) / tickStep) * tickStep + (isArena ? cxw : 0); v <= hi[0] + 1e-6; v += tickStep) {
+      const u = U(v, lo[1], nearZ), p = P(u), q = outward(u, 5), t = outward(u, 17);
+      g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.strokeStyle = col.text; g.lineWidth = 1; g.stroke();
+      g.fillText(String(rel(v, cxw)), t[0], t[1]);
+    }
+    for (let v = Math.ceil((lo[2] - (isArena ? czw : 0)) / tickStep) * tickStep + (isArena ? czw : 0); v <= hi[2] + 1e-6; v += tickStep) {
+      const u = U(nearX, lo[1], v), p = P(u), q = outward(u, 5), t = outward(u, 17);
+      g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.strokeStyle = col.text; g.lineWidth = 1; g.stroke();
+      g.fillText(String(rel(v, czw)), t[0], t[1]);
+    }
+    const axisTitle = (text, u, a, b) => {
+      const pa = P(a), pb = P(b);
+      if (Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) < 150) return;   // edge seen nearly end-on: no room
+      const p = P(u), dx = p[0] - centre2[0], dy = p[1] - centre2[1], l = Math.hypot(dx, dy) || 1;
+      const dist = 30 + Math.abs(dx / l) * (g.measureText(text).width / 2 + 4);
+      g.fillText(text, p[0] + (dx / l) * dist, p[1] + (dy / l) * dist);
+    };
+    axisTitle("east–west (m)", U((lo[0] + hi[0]) / 2, lo[1], nearZ), U(lo[0], lo[1], nearZ), U(hi[0], lo[1], nearZ));
+    axisTitle("north–south (m)", U(nearX, lo[1], (lo[2] + hi[2]) / 2), U(nearX, lo[1], lo[2]), U(nearX, lo[1], hi[2]));
+    if (Math.abs(mapView.pitch) < 80) {
+      let best = null;
+      for (const [cx0, cz0] of [[lo[0], lo[2]], [hi[0], lo[2]], [hi[0], hi[2]], [lo[0], hi[2]]]) { const p = P(U(cx0, lo[1], cz0)); if (!best || p[0] < best.px) best = { px: p[0], x: cx0, z: cz0 }; }
+      g.textAlign = "right";
+      const hStep = niceStep((hi[1] - lo[1]) / 3);
+      for (let v = Math.ceil(lo[1] / hStep) * hStep; v <= hi[1] + 1e-6; v += hStep) {
+        const p = P(U(best.x, v, best.z));
+        g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] - 5, p[1]); g.strokeStyle = col.text; g.stroke();
+        g.fillText(Math.round(v) + (v + hStep > hi[1] + 1e-6 ? " m" : ""), p[0] - 8, p[1]);
+      }
+    }
+    g.textAlign = "left"; g.textBaseline = "alphabetic";
     // objectives: a pin from the floor
     if (mapView.show.obj) for (const o of set.objectives) {
       const top = U(o.p[0], o.p[1], o.p[2]), base = U(o.p[0], lo[1], o.p[2]);
-      line(base, top, ink, 1.5, [3, 3]);
+      line(base, top, col.pin, 1.2, [3, 3]);
       const p = P(top);
-      g.beginPath(); g.arc(p[0], p[1], 5, 0, Math.PI * 2); g.fillStyle = ink; g.fill();
-      g.font = "600 11px system-ui, sans-serif"; g.fillStyle = ink; g.fillText(o.kind.toUpperCase(), p[0] + 8, p[1] + 4);
+      if (glow) { g.shadowColor = "#000"; g.shadowBlur = 4; }
+      g.beginPath(); g.arc(p[0], p[1], 4, 0, Math.PI * 2); g.fillStyle = col.pin; g.fill();
+      if (glow) { g.lineWidth = 1; g.strokeStyle = "#000"; g.stroke(); }
+      g.font = "600 11px system-ui, sans-serif"; g.fillStyle = col.pin; g.fillText(o.kind.toUpperCase(), p[0] + 8, p[1] + 4);
+      g.shadowBlur = 0;
     }
-    // compass + scale notes
-    const n0p = P(U(lo[0] + sx / 2, lo[1], hi[2])); g.font = "600 11px system-ui, sans-serif"; g.fillStyle = ink2; g.fillText("N", n0p[0] - 3, n0p[1] - 6);
+    { const t = outward(U((lo[0] + hi[0]) / 2, lo[1], hi[2]), nearZ === hi[2] ? 50 : 12); g.font = "600 11px system-ui, sans-serif"; g.fillStyle = col.text; g.textAlign = "center"; g.fillText("N", t[0], t[1] + 4); g.textAlign = "left"; }
+
+    if (glow && legend.length) {
+      g.font = "10px system-ui, sans-serif"; g.textBaseline = "middle";
+      const lw = Math.max(...legend.map((q) => g.measureText(q.label).width));
+      legend.forEach((q, i) => {
+        const y = 16 + i * 16, x = 14 + lw + 8, bwid = 84;
+        g.fillStyle = col.text; g.textAlign = "left"; g.fillText(q.label, 14, y);
+        const gr = g.createLinearGradient(x, 0, x + bwid, 0);
+        for (let k = 0; k <= 10; k++) gr.addColorStop(k / 10, rampRgb(q.ramp, 0.1 + 0.9 * (k / 10)));
+        g.fillStyle = gr; g.fillRect(x, y - 3, bwid, 6);
+        if (i === legend.length - 1) {
+          g.fillStyle = "rgba(255,255,255,0.42)";
+          g.fillText("less time", x, y + 13); g.textAlign = "right"; g.fillText("more", x + bwid, y + 13); g.textAlign = "left";
+        }
+      });
+      g.textBaseline = "alphabetic";
+    }
+
     const info = $("mapInfo");
     if (info) {
       const cell = [sx / nx, (hi[1] - lo[1]) / ny, sz / nz].map((v) => Math.round(v));
@@ -1621,7 +1873,8 @@
         const avgBytes = d.bytesList ? Math.round(d.bytesList.reduce((a, b) => a + b, 0) / d.bytesList.length) : d.bytes;
         parts.push(label + ": " + vis + " of " + d.secs.length + " cubes visited, " + Math.round(tot) + " s" + (set.fallback ? "" : ", ~" + avgBytes + " bytes per hunt"));
       }
-      parts.push(set.fallback ? "From the 1 s flight samples (this hunt has no heatmap rows), cube fitted to the path" : (set.hunts + (set.hunts === 1 ? " hunt" : " hunts") + " · " + shown + " cubes drawn · more solid = more time spent"));
+      parts.push(set.fallback ? "From the 1 s flight samples (this hunt has no heatmap rows), cube fitted to the path"
+        : set.hunts + (set.hunts === 1 ? " hunt" : " hunts") + " · " + shown + " cubes drawn · " + (glow ? "brighter = more time spent along that line of sight; the dim glow on the floor and far walls shows where and how high" : "more solid = more time spent"));
       info.replaceChildren(...parts.map((t) => h("div", { text: t })));
     }
   }
@@ -1635,11 +1888,11 @@
       if (!drag) return;
       mapView.yaw = drag.yaw + (e.clientX - drag.x) * 0.4;
       mapView.pitch = Math.max(-89, Math.min(89, drag.pitch + (e.clientY - drag.y) * 0.4));
-      drawMap();
+      scheduleMap();
     });
     const end = () => { drag = null; };
     cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
-    cv.addEventListener("wheel", (e) => { e.preventDefault(); mapView.zoom = Math.max(0.5, Math.min(3, mapView.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); drawMap(); }, { passive: false });
+    cv.addEventListener("wheel", (e) => { e.preventDefault(); mapView.zoom = Math.max(0.5, Math.min(3, mapView.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); scheduleMap(); }, { passive: false });
     drawMap();
   }
 
