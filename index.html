@@ -1839,16 +1839,17 @@
   // ---------------------------------------------------------------------------------------------
   // ---------------------------------------------------------------------------------------------
   // Heatmap rows (planned game format, v1). One "heatmap" event per layer per hunt:
-  //   v=1;layer=player|monster|boss;grid=12x12x6;lo=x,y,z;hi=x,y,z;hz=5;samples=N;max=M;enc=dense|sparse;cells=<base64>
+  //   v=1;layer=player|monster|boss;grid=12x6x12 (x, height, z);lo=x,y,z;hi=x,y,z;hz=5;samples=N;max=M;enc=dense|sparse;cells=<base64>
   // The big cube (lo..hi) is cut into nx*ny*nz small cubes; cell index = x + nx*(z + nz*y).
   // Each value is one byte: round(255 * count / max), at least 1 for any visited cube, so
   // seconds in a cube = value / 255 * max / hz. dense = one byte per cube in index order;
-  // sparse = [index lo, index hi, value] per visited cube, used when it is smaller. Either way a
+  // sparse = [index lo, index hi, value] per visited cube, used when it is smaller. cells is base64
+  // (the game sends base64url without padding; both decode). Either way a
   // layer is never more than nx*ny*nz bytes (864 for 12x12x6) before base64.
   // ---------------------------------------------------------------------------------------------
   const HeatCodec = {
     b64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); },
-    unb64(str) { const s = atob(str); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; },
+    unb64(str) { let t = String(str).replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; const s = atob(t); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; },
     encode(counts, grid, lo, hi, hz, layer) {
       let max = 0, visited = 0, samples = 0;
       for (const c of counts) { if (c > max) max = c; if (c > 0) visited++; samples += c; }
