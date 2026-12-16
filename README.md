@@ -49,9 +49,14 @@ seconds and the live dot shows the last update time. Links to one player look li
 
 ## What the page shows
 
-Each view has three tabs: **Assessment · 12**, **Hunts** and **Live feed** (the last tab you used is remembered).
+The side panel on the left switches between four views: **Assessment**, **3D map**, **Hunts** and **Live feed**
+(the last one you used is remembered), with the player list under it. The top bar shows where you are, the
+live status and a light / dark button (the page follows the system setting until you press it; add
+`?theme=dark` or `?theme=light` to the address to force one). Each view opens with one orange tile holding its
+main number, beside rounded tiles for the rest. On a phone the side panel becomes a strip across the top.
+The look uses the Outfit and Inter typefaces from Google Fonts and falls back to the system font without them.
 
-- **Assessment · 12**: one card per attribute (A1 to A11a). The game still only sends raw events; the page works
+- **Assessment**: one tile per attribute (A1 to A11a). The game still only sends raw events; the page works
   the numbers out from them (the last 40 hunts for one player, the last 80 for everyone). Cards are either
   **Proxy** (a hunt event that stands in for the designed moment today: A1 isle kept in defence hunts, A4
   reacting to threats from out of view, A11v warning margin on visible incoming fire) or **Not captured**
@@ -61,7 +66,7 @@ Each view has three tabs: **Assessment · 12**, **Hunts** and **Live feed** (the
   damage or time-to-kill, so crafted parts don't feed any score; hunts are practice, not Warden Trials.
 - Below the cards: a **hunt timeline** (pick a hunt; each moment is a bar from onset to end, coloured by
   evaded / hit / no reaction / false alarm, with every evade press as a tick), a **trial spread** beeswarm
-  (one dot per trial for A4 reaction time and A11v warning margin; this player in blue against everyone), and a
+  (one dot per trial for A4 reaction time and A11v warning margin; this player in orange against everyone), and a
   **heatmap** of players × attributes shaded by rank among players (hatched = not captured, dashed = low data).
 
 - **Players** (left): every player name, when it was last seen, hunts, hunts won. LIVE marks a
@@ -76,10 +81,11 @@ Each view has three tabs: **Assessment · 12**, **Hunts** and **Live feed** (the
   data is the game's `heatmap` rows (one per layer per hunt, at most 864 bytes each before base64; format in
   `index.html` above `HeatCodec`). Hunts from before those rows exist show the player only, from the 1 s
   flight samples.
-- **All players**: totals, a players table, the latest hunts and a live feed across everyone.
-- **One player**: counts (hunts, won / hunts, monsters downed, hits taken, dodges + close calls,
-  knockouts), a chart of hits taken vs dodged per hunt (last 30 hunts), the hunts table and the
-  latest 40 events (flight samples hidden unless ticked).
+- **Hunts, all players**: hunts won out of all hunts, totals, a players table and the latest hunts.
+- **Hunts, one player**: hunts won, counts (monsters downed, hits taken, dodges + close calls, knockouts,
+  boss tells evaded, spot to lock, loot, sessions), a chart of hits taken vs dodged per hunt (last 30 hunts)
+  and the hunts table.
+- **Live feed**: the latest 40 events (flight samples hidden unless ticked).
 
 Names are grouped as typed: renaming in the app's Settings starts a new name on the dashboard.
 Players who have not set a name show as "(no name)".
