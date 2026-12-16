@@ -54,7 +54,7 @@
       radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.35), transparent 60%),
       repeating-linear-gradient(0deg, transparent 0 31px, rgba(35, 49, 48, 0.035) 31px 32px);
     color: var(--ink);
-    font: 14px/1.45 var(--sans);
+    font: 13px/1.4 var(--sans);
     min-height: 100vh;
   }
   @media (prefers-color-scheme: dark) {
@@ -67,14 +67,14 @@
   /* masthead */
   .masthead {
     display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-    padding: 18px 24px 12px;
+    padding: 10px 20px 8px;
     border-bottom: 3px double var(--rule-strong);
   }
   .kicker { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 2px; }
   .kicker b { color: var(--accent); font-weight: 600; }
-  h1 { font-size: 30px; line-height: 1.1; }
-  .masthead .sub { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; }
-  .live { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); padding-bottom: 4px; }
+  h1 { font-size: 20px; line-height: 1.15; display: inline; margin-right: 10px; }
+  .masthead .sub { display: inline; margin: 0; color: var(--ink-2); font-size: 12px; }
+  .live { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); padding-bottom: 2px; }
   .live .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; }
   .live.ok .dot { animation: pulse 2s ease-in-out infinite; }
   .live.paused .dot { background: var(--axis); animation: none; }
@@ -84,61 +84,61 @@
   @media (prefers-reduced-motion: reduce) { .live.ok .dot { animation: none; } .flash { animation: none !important; } }
 
   .banner {
-    margin: 14px 24px 0; padding: 10px 14px;
+    margin: 10px 20px 0; padding: 7px 12px;
     border: 1px solid var(--rule-strong); border-left: 4px solid var(--accent);
     background: var(--sheet); font-size: 13px;
   }
-  .banner strong { font-family: var(--serif); font-size: 15px; }
+  .banner strong { font-family: var(--serif); font-size: 13px; }
   .banner code { font-size: 12px; background: var(--wash); padding: 1px 4px; }
   .banner.error { border-left-color: var(--bad); }
 
   /* layout */
-  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; padding: 18px 24px 32px; }
-  .sidebar h2 { font-size: 16px; padding-bottom: 6px; border-bottom: 1px solid var(--rule-strong); margin-bottom: 6px; }
+  .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 18px; padding: 12px 20px 24px; }
+  .sidebar h2 { font-size: 13px; padding-bottom: 5px; border-bottom: 1px solid var(--rule-strong); margin-bottom: 6px; }
   .plist { list-style: none; margin: 0; padding: 0; }
   .plist a {
-    display: block; text-decoration: none; padding: 8px 10px 8px 12px; border-bottom: 1px solid var(--rule);
+    display: block; text-decoration: none; padding: 5px 8px 5px 10px; border-bottom: 1px solid var(--rule);
     border-left: 3px solid transparent;
   }
   .plist a:hover { background: var(--wash); }
   .plist a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .plist a[aria-current="true"] { border-left-color: var(--accent); background: var(--sheet); }
   .plist .pname { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-weight: 600; overflow-wrap: anywhere; }
-  .plist .pname.all { font-family: var(--serif); font-size: 15px; }
-  .plist .pmeta { font-size: 12px; color: var(--ink-2); }
+  .plist .pname.all { font-family: var(--serif); font-size: 13px; }
+  .plist .pmeta { font-size: 11px; color: var(--ink-2); }
   .tag-live { font-size: 11px; font-weight: 600; color: var(--accent); white-space: nowrap; letter-spacing: 0.04em; }
   .noname { font-style: italic; font-weight: 400; color: var(--ink-2); }
   .empty { color: var(--ink-2); font-style: italic; padding: 10px 0; }
 
   main { min-width: 0; transition: opacity 0.15s; }
   main.stale { opacity: 0.55; }
-  .view-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 14px; }
-  .view-head h2 { font-size: 26px; overflow-wrap: anywhere; }
-  .view-head .meta { color: var(--ink-2); font-size: 13px; }
+  .view-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 10px; }
+  .view-head h2 { font-size: 19px; overflow-wrap: anywhere; }
+  .view-head .meta { color: var(--ink-2); font-size: 12px; }
 
   /* stat tiles */
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0; border: 1px solid var(--rule-strong); background: var(--sheet); margin-bottom: 18px; }
-  .tile { padding: 12px 14px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 0 -1px -1px 0; }
-  .tile .label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
-  .tile .value { font-size: 28px; font-weight: 600; line-height: 1.15; margin-top: 2px; }
-  .tile .value small { font-size: 15px; font-weight: 500; color: var(--ink-2); }
-  .tile .note { font-size: 12px; color: var(--ink-2); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0; border: 1px solid var(--rule-strong); background: var(--sheet); margin-bottom: 12px; }
+  .tile { padding: 7px 10px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 0 -1px -1px 0; }
+  .tile .label { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+  .tile .value { font-size: 19px; font-weight: 600; line-height: 1.15; margin-top: 1px; }
+  .tile .value small { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+  .tile .note { font-size: 11px; color: var(--ink-2); }
 
   /* cards */
-  .card { background: var(--sheet); border: 1px solid var(--rule-strong); margin-bottom: 18px; }
-  .card > header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 10px 14px 8px; border-bottom: 1px solid var(--rule); }
-  .card > header h3 { font-size: 17px; }
-  .card > header .hint { font-size: 12px; color: var(--ink-2); }
-  .card .body { padding: 12px 14px; }
-  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .card { background: var(--sheet); border: 1px solid var(--rule-strong); margin-bottom: 12px; }
+  .card > header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 7px 12px 6px; border-bottom: 1px solid var(--rule); }
+  .card > header h3 { font-size: 14px; }
+  .card > header .hint { font-size: 11px; color: var(--ink-2); }
+  .card .body { padding: 10px 12px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .grid2 > .card { margin-bottom: 0; }
   .stack { display: grid; gap: 18px; margin-bottom: 18px; }
 
   /* tables */
   .tablewrap { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-size: 13px; }
-  th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  th { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; border-bottom-color: var(--rule-strong); vertical-align: bottom; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; border-bottom-color: var(--rule-strong); vertical-align: bottom; }
   td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
   td.n { white-space: nowrap; }
   td.when { white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -179,8 +179,8 @@
   .chart-note { font-size: 12px; color: var(--ink-2); margin-top: 6px; }
 
   /* feed */
-  .feed { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
-  .feed li { display: grid; grid-template-columns: 64px minmax(90px, 140px) minmax(0, 1fr); gap: 10px; padding: 4px 14px; border-bottom: 1px solid var(--rule); }
+  .feed { list-style: none; margin: 0; padding: 0; font-size: 12px; }
+  .feed li { display: grid; grid-template-columns: 64px minmax(90px, 140px) minmax(0, 1fr); gap: 10px; padding: 3px 12px; border-bottom: 1px solid var(--rule); }
   .feed.with-player li { grid-template-columns: 64px minmax(70px, 110px) minmax(90px, 130px) minmax(0, 1fr); }
   .feed li:last-child { border-bottom: 0; }
   .feed .t { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -192,10 +192,10 @@
   @keyframes flash { from { background: var(--wash); } to { background: transparent; } }
   .feed-tools { font-size: 12px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 
-  footer { padding: 14px 24px 28px; color: var(--ink-2); font-size: 12px; border-top: 1px solid var(--rule); margin: 0 24px; }
+  footer { padding: 10px 0 20px; color: var(--ink-2); font-size: 11px; border-top: 1px solid var(--rule); margin: 0 20px; }
 
   @media (max-width: 1100px) {
-    .layout { grid-template-columns: 210px minmax(0, 1fr); gap: 18px; }
+    .layout { grid-template-columns: 180px minmax(0, 1fr); gap: 14px; }
   }
   @media (max-width: 1280px) {
     .grid2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -218,6 +218,63 @@
     .feed .pl, .feed .ev, .feed .d { grid-column: 2; }
     footer { margin: 0 14px; padding: 12px 0 24px; }
   }
+  /* tabs */
+  .tabs { display: inline-flex; border: 1px solid var(--rule-strong); background: var(--sheet); }
+  .tabs button {
+    font: inherit; font-size: 12px; color: var(--ink-2); background: none; border: 0; border-right: 1px solid var(--rule);
+    padding: 4px 12px; cursor: pointer;
+  }
+  .tabs button:last-child { border-right: 0; }
+  .tabs button[aria-selected="true"] { color: var(--ink); background: var(--wash); box-shadow: inset 0 -2px 0 var(--accent); font-weight: 600; }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+  /* assessment */
+  .note-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin-bottom: 10px; }
+  .note-strip b { color: var(--ink); }
+  .chip { display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; padding: 1px 6px; border: 1px solid; white-space: nowrap; line-height: 1.5; }
+  .chip.proxy { color: var(--s2); border-color: var(--s2); }
+  .chip.none { color: var(--ink-2); border-color: var(--rule-strong); border-style: dashed; }
+  .chip.low { color: var(--accent); border-color: var(--accent); }
+  .attrs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .attr {
+    display: flex; flex-direction: column; gap: 3px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: var(--sheet); border: 1px solid var(--rule-strong); padding: 7px 10px 8px; min-height: 104px;
+  }
+  .attr:hover { background: var(--wash); }
+  .attr:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .attr[aria-expanded="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .attr.off { background: transparent; border-style: dashed; }
+  .attr .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .attr .code { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 0.04em; }
+  .attr.off .code { color: var(--ink-2); }
+  .attr .name { font-family: var(--serif); font-weight: 600; font-size: 13px; line-height: 1.2; }
+  .attr .val { display: flex; align-items: baseline; gap: 6px; margin-top: auto; }
+  .attr .val b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .attr .val span { font-size: 11px; color: var(--ink-2); }
+  .attr .sub { font-size: 11px; color: var(--ink-2); line-height: 1.3; }
+  .attr .row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; }
+  .spark { display: block; flex: none; }
+  .detail .body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px 22px; }
+  .detail h4 { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 3px; font-weight: 600; font-family: var(--sans); }
+  .detail p { margin: 0 0 8px; font-size: 12.5px; }
+  .detail ul { margin: 0 0 8px; padding-left: 16px; font-size: 12.5px; }
+  .detail li { margin-bottom: 2px; }
+  .detail code, .cov code { font-size: 11px; background: var(--wash); padding: 0 3px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); border: 1px solid var(--rule); margin-bottom: 8px; }
+  .stats div { padding: 4px 8px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 0 -1px -1px 0; }
+  .stats small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+  .stats b { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .cov td { font-size: 12px; }
+  .cov td.miss { color: var(--ink-2); }
+  .matrix th.ac, .matrix td.ac { text-align: center; white-space: nowrap; }
+  .matrix th.ac.off { color: var(--axis); }
+  .matrix td.ac.off { color: var(--axis); }
+  .matrix td.ac b { font-variant-numeric: tabular-nums; }
+  .matrix td.ac small { display: block; font-size: 10px; color: var(--ink-2); }
+  .muted { color: var(--ink-2); }
+  @media (max-width: 1180px) { .attrs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .attrs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .detail .body { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <script src="config.js"></script>
 </head>
@@ -226,7 +283,7 @@
   <div>
     <div class="kicker"><b>Transcend</b> · hunt telemetry</div>
     <h1>Field Log</h1>
-    <p class="sub">Live per-player hunt records. Raw counts only: no scores here, the backend does the scoring.</p>
+    <p class="sub">Live hunt records and the 12 assessment attributes, scored here from the game's raw events.</p>
   </div>
   <div id="live" class="live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span><span class="state" id="liveState">Starting</span> <span id="liveText"></span></span></div>
 </header>
@@ -238,7 +295,7 @@
   </nav>
   <main id="main" aria-live="off"></main>
 </div>
-<footer id="foot">Raw counts as the game logged them. Refreshes every 5 seconds while this tab is open and visible.</footer>
+<footer id="foot">The game only logs raw events; every score on this page is worked out here from those events. Hunts are practice with crafted loadouts, not Warden Trials, and no score uses damage or time-to-kill (crafted power). Refreshes every 5 seconds while this tab is visible.</footer>
 
 <script>
 (function () {
@@ -267,6 +324,8 @@
     players: [], rounds: [], feed: [],
     sig: "", lastOk: 0, error: null, inFlight: false, reqId: 0,
     showSamples: false, seenFeedId: 0, chartIdx: null,
+    tab: (function () { try { return localStorage.getItem("tdTab") || "assess"; } catch (e) { return "assess"; } })(),
+    attrOpen: null, metricError: null, evVersion: 0,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -419,7 +478,13 @@
       state.players = r.players || [];
       state.rounds = r.rounds || [];
       state.feed = r.feed || [];
-      const sig = JSON.stringify([r.sel, r.players, r.rounds, r.feed, state.showSamples]);
+      try {
+        const want = state.rounds.slice(0, r.sel == null ? METRIC_HUNTS_ALL : METRIC_HUNTS_PLAYER);
+        if (await fetchMetricEvents(want)) state.evVersion++;
+        if (id !== state.reqId) return;
+        state.metricError = null;
+      } catch (e) { state.metricError = e && e.message ? e.message : String(e); }
+      const sig = JSON.stringify([r.sel, r.players, r.rounds, r.feed, state.showSamples, state.evVersion, state.metricError]);
       if (sig !== state.sig || force) { state.sig = sig; render(); }
       $("main").classList.remove("stale");
     } catch (e) {
@@ -549,8 +614,20 @@
     const capped = state.rounds.length >= ROUND_LIMIT;
 
     const view = [];
-    view.push(h("div", { class: "view-head" }, h("h2", { text: "All players" }),
-      h("div", { class: "meta", text: plural(ps.length, "player", "players") + " · " + liveNow + " active in the last 45 s" })));
+    view.push(h("div", { class: "view-head" },
+      h("div", null, h("h2", { text: "All players" }),
+        h("div", { class: "meta", text: plural(ps.length, "player", "players") + " · " + liveNow + " active in the last 45 s" })),
+      tabs()));
+    if (state.tab === "assess") {
+      const S = summarise(state.rounds.slice(0, METRIC_HUNTS_ALL));
+      view.push(noteStrip(S, "all players, latest " + METRIC_HUNTS_ALL));
+      view.push(attrGrid(S));
+      const dc = detailCard(S); if (dc) view.push(dc);
+      view.push(matrixCard(), coverageCard());
+      main.replaceChildren(...view);
+      return;
+    }
+    if (state.tab === "feed") { view.push(feedCard(true)); main.replaceChildren(...view); return; }
     view.push(h("div", { class: "tiles" },
       tile("Players", fmt(ps.length)),
       tile("Hunts", fmt(hunts)),
@@ -577,9 +654,7 @@
           ptb))
       : h("div", { class: "body empty", text: "No rows yet. Play a hunt with the app connected and it shows up here within seconds." })));
 
-    view.push(h("div", { class: "grid2" },
-      card("Latest hunts", "all players", huntsTable(state.rounds.slice(0, 15), true)),
-      feedCard(true)));
+    view.push(card("Latest hunts", "all players", huntsTable(state.rounds.slice(0, 25), true)));
     main.replaceChildren(...view);
   }
 
@@ -590,13 +665,24 @@
     const t = sums(rounds);
     const capped = rounds.length >= ROUND_LIMIT;
     const view = [];
-    const head = h("div", { class: "view-head" }, h("h2", null, nameNode(name)));
-    if (p) head.append(h("div", { class: "meta" },
+    const left = h("div", null, h("h2", null, nameNode(name)));
+    const head = h("div", { class: "view-head" }, left, tabs());
+    if (p) left.append(h("div", { class: "meta" },
       "first seen " + dateTime(p.first_seen) + " · last seen ", h("span", { "data-ago": p.last_seen, text: ago(p.last_seen) }),
       " · " + plural(p.sessions, "session", "sessions") +
       (n0(p.devices) > 1 ? " · " + fmt(p.devices) + " devices" : "")));
-    else head.append(h("div", { class: "meta", text: "No rows for this name yet." }));
+    else left.append(h("div", { class: "meta", text: "No rows for this name yet." }));
     view.push(head);
+    if (state.tab === "assess") {
+      const S = summarise(rounds.slice(0, METRIC_HUNTS_PLAYER));
+      view.push(noteStrip(S, "latest " + METRIC_HUNTS_PLAYER));
+      view.push(attrGrid(S));
+      const dc = detailCard(S); if (dc) view.push(dc);
+      main.replaceChildren(...view);
+      return;
+    }
+    if (state.tab === "feed") { view.push(feedCard(false)); main.replaceChildren(...view); return; }
+    const P = summarise(rounds.slice(0, METRIC_HUNTS_PLAYER)).perf;
 
     const note = capped ? "latest " + ROUND_LIMIT + " hunts" : null;
     view.push(h("div", { class: "tiles" },
@@ -605,11 +691,12 @@
       tile("Monsters downed", fmt(t.downed), t.parts ? fmt(t.parts) + " parts broken" : null),
       tile("Hits taken", fmt(t.hits), fmt(t.bolts) + " bolts faced"),
       tile("Dodges + close calls", fmt(t.dodges) + " + " + fmt(t.close)),
-      tile("Knockouts", fmt(t.ko))));
+      tile("Knockouts", fmt(t.ko)),
+      tile("Boss tells evaded", pct(P.tellsEvaded, P.tells), plural(P.tells, "tell", "tells")),
+      tile("Spot → lock", P.spots.length ? secs(median(P.spots)) : "–", "median, monster first seen to lock")));
 
     view.push(chartCard(rounds));
     view.push(card("Hunts", rounds.length ? "newest first · " + rounds.length + (rounds.length === 1 ? " hunt" : " hunts") : null, huntsTable(rounds, false)));
-    view.push(feedCard(false));
     main.replaceChildren(...view);
     drawChart();
   }
@@ -646,6 +733,430 @@
     return h("div", { class: "tablewrap" }, h("table", null,
       h("thead", null, h("tr", null, heads.map((x) => Array.isArray(x) ? h("th", { class: "n", text: x[0] }) : h("th", { text: x })))),
       tb));
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Assessment: the 12 attributes. The game logs raw events only; every number below is worked
+  // out here from those rows. Hunts are practice with crafted loadouts (assessed = false), so
+  // nothing here reads damage, time-to-kill or anything else a crafted part changes: only the
+  // player's own timing and choices. Where today's hunts have no stimulus for an attribute the
+  // card says "not captured" and lists the logging it still needs; nothing is estimated.
+  // ---------------------------------------------------------------------------------------------
+  const ATTRS = [
+    { code: "A1", name: "Strategic task management", status: "proxy",
+      designed: "Competing Handler calls with values and deadlines, plus uncalled emergencies.", headline: "Value ratio (value kept ÷ best achievable)",
+      proxy: "Defence hunts only. Value kept = the isle's health left at the end of the hunt. Also: share of the shots at the isle where the player was already locked on the shooter, or locked on within 5 s.",
+      uses: ["hunt_end settlementHp01 (defence hunts)", "stimulus_onset settlement_bolt + its shooter", "player_input lock_on / lock_lost"],
+      missing: ["Competing calls as stimuli: callId, value, deadline and best order (bestRank)", "The player's choice of task carrying the callId (zone entry or lock)", "When the first call is shown (planning time) and re-plan points"] },
+    { code: "A2", need: "Handler switch / stay calls", name: "Attention switching", status: "none",
+      designed: "Handler \"sudden enemy there\" switch calls vs \"stay on it\".", headline: "Switch cost (s)",
+      missing: ["Handler switch / stay calls as stimulus_onset (call type, cued target, previous target)", "lock_on rows linked to the call's stimulusId", "Lock held past the 400 ms grace, linked to the call (lock_lost heldMs exists, the link does not)"] },
+    { code: "A3", need: "look-alike creatures in defence hunts", name: "Selective attention", status: "none",
+      designed: "Telling real attackers from look-alikes while defending an island.", headline: "Look-alike d′",
+      missing: ["Look-alike (harmless) creatures in defence hunts, logged as stimulus_onset with isTrap and trapType", "Committed-lock rows linked to each creature's stimulusId", "On-task focus: the committed task's position, to compare with the 1 s flight heading"] },
+    { code: "A4", name: "Situational awareness", status: "proxy",
+      designed: "Blind-spot monster with a radar clue, plus a Handler picture check.", headline: "Reacted before first strike; time from radar onset",
+      proxy: "Threats from out of view: a monster charging a shot from behind, and on-course bolts that start off screen. Hit = an evade between the threat's onset and its end; reaction time = onset to that evade. False alarm = an evade during an off-screen bolt that was going to pass, with no real threat open. Getting hit is an outcome only and is not scored.",
+      uses: ["stimulus_onset / stimulus_end charge", "stimulus_onset bolt with onScreen=false (onCourse, shielded)", "player_input evade"],
+      missing: ["Radar onset per contact (the threats are timed from when they are first tracked, not from the radar)", "Intercept vs passing monsters (only bolts give a passing case today)", "Handler picture-check question and answer"] },
+    { code: "A5", need: "Handler compass calls + first turn", name: "Spatial visualisation", status: "none",
+      designed: "Handler compass direction call; turn the right way.", headline: "First turn correct %",
+      missing: ["Handler compass calls as stimuli (called direction, plane heading at the call)", "First turn after the call: steer samples or heading changes (the 10 Hz steer and flight samples stay in the phone's file)"] },
+    { code: "A6", need: "landmark callouts + the player's estimate", name: "Spatial integration", status: "none",
+      designed: "Handler landmark callout (a simplified bullseye).", headline: "Estimate error (m)",
+      missing: ["Landmark callouts as stimuli (landmark, bearing, range, the true site position)", "The player's estimate: where they flew to or dropped a marker"] },
+    { code: "A7", need: "multi-part calls and standing rules", name: "Rule following", status: "none",
+      designed: "Multi-part call done in order, plus standing rules.", headline: "Balanced accuracy",
+      missing: ["Multi-part calls and standing rules as stimuli (rule id, steps, required order)", "Each step's completion (or break) event carrying the rule id"] },
+    { code: "A8", need: "worded strike / hold calls", name: "Verbal / logical", status: "none",
+      designed: "Competing calls decided by wording (\"unless\", \"only if\").", headline: "d′",
+      missing: ["Worded strike / hold calls as stimuli with wording level (plain, AND, UNLESS, ONLY IF); hold calls as isTrap", "Lock and fire rows linked to the call's stimulusId"] },
+    { code: "A9", need: "tagged gauge decisions", name: "Numerical", status: "none",
+      designed: "Bars and gauges decide the choice (part health, fuel vs distance, boost vs gap), plus bestiary graph.", headline: "d′ on tagged moments",
+      missing: ["Tagged decision moments where a number decides: the gauge values shown and the correct choice", "The choice the player made, linked to the moment", "Bestiary graph questions and answers"] },
+    { code: "A10", need: "per-part damage + choice probes", name: "System analysis", status: "none",
+      designed: "Plane part damage; adapt by flying (choice probes vs own baseline).", headline: "Safe-choice rate",
+      missing: ["part_damage events (wings, engine, tail, gun, tank; severity). Only whole-hull damage is logged today", "Choice probes after damage: the safe and risky options offered and the one taken", "A baseline window of the same choices before any damage"] },
+    { code: "A11v", name: "Visual perception", status: "proxy",
+      designed: "Radar-hidden enemies and cloud gems (look to collect), with difficulty steering.", headline: "Warning margin (s)",
+      proxy: "Eyes-only threat: on-course bolts that are on screen when fired. Warning margin = time to impact left when the player evades. Also the share of those bolts evaded at all.",
+      uses: ["stimulus_onset bolt with onScreen=true and windowSrc=ttp (window = time to impact)", "stimulus_end bolt", "player_input evade"],
+      missing: ["Radar-hidden enemies and cloud gems as stimuli with size / contrast level (for the 75% spotting point)", "First-visible and looked-at times (the perception tracker is off in hunts)"] },
+    { code: "A11a", need: "callsign radio lines", name: "Auditory perception", status: "none",
+      designed: "Hear your callsign through the chaos (plus warning tones).", headline: "d′ own vs similar callsign",
+      missing: ["Callsign radio lines as stimuli (own vs similar callsign, static level, audio volume)", "The commanded response, linked to the line", "Muted-play voiding in the uploaded rows (audio volume is only in round_start)"] },
+  ];
+  const ATTR = Object.fromEntries(ATTRS.map((a) => [a.code, a]));
+  const MIN_TRIALS = 10;     // fewer trials than this: shown, but marked low data
+
+  const METRIC_EVENTS = ["hunt_start", "hunt_end", "stimulus_onset", "stimulus_end", "player_input"];
+  const EV_SELECT = "id,client_utc,round,event,detail:data->>detail,stimulusType:data->>stimulusType," +
+    "stimulusId:data->>stimulusId,outcome:data->>outcome,targetId:data->>targetId,windowMs:data->>windowMs";
+  const METRIC_HUNTS_PLAYER = 40, METRIC_HUNTS_ALL = 80, EV_PAGE = 1000;
+  const evCache = new Map();          // round id -> { rows, final, score }
+
+  async function fetchMetricEvents(rounds) {
+    const need = rounds.filter((r) => { const c = evCache.get(r.round); return r.round && (!c || !c.final); });
+    let changed = false;
+    for (let i = 0; i < need.length; i += 6) {
+      const chunk = need.slice(i, i + 6), ids = chunk.map((r) => r.round);
+      let rows = [];
+      for (let off = 0; off < 30000; off += EV_PAGE) {
+        const page = await rest("events", { select: EV_SELECT, round: "in.(" + ids.map((x) => '"' + x + '"').join(",") + ")",
+          event: "in.(" + METRIC_EVENTS.join(",") + ")", order: "id.asc", limit: EV_PAGE, offset: off || null });
+        rows = rows.concat(page);
+        if (page.length < EV_PAGE) break;
+      }
+      const by = new Map(ids.map((x) => [x, []]));
+      for (const e of rows) { const a = by.get(e.round); if (a) a.push(e); }
+      for (const r of chunk) {
+        const list = by.get(r.round), old = evCache.get(r.round);
+        if (!old || old.rows.length !== list.length) changed = true;
+        evCache.set(r.round, { rows: list, final: !!r.has_round_end || !isLive(r.last_received), score: null });
+      }
+    }
+    return changed;
+  }
+
+  // --- statistics ---
+  function median(a) {
+    if (!a.length) return null;
+    const b = a.slice().sort((x, y) => x - y), m = b.length >> 1;
+    return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
+  }
+  function zinv(p) {   // inverse standard normal (Acklam)
+    const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+    const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+    const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+    const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+    const pl = 0.02425;
+    if (p < pl) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    if (p > 1 - pl) { const q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    const q = p - 0.5, r = q * q;
+    return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  }
+  // d′ with the log-linear correction (only inside d′, as agreed for the shared blocks)
+  function dprime(hits, n, fas, m) {
+    if (!n || !m) return null;
+    return zinv((hits + 0.5) / (n + 1)) - zinv((fas + 0.5) / (m + 1));
+  }
+  const pct = (a, b) => (b ? Math.round((100 * a) / b) + "%" : "–");
+  const secs = (ms) => (ms == null ? "–" : (ms / 1000).toFixed(ms < 10000 ? 2 : 1) + " s");
+
+  // --- one hunt's raw rows -> trials per attribute ---
+  function scoreRound(rows) {
+    const T = (e) => parseTs(e.client_utc);
+    const on = new Map(), end = new Map(), evades = [], locks = [];
+    let start = null, endD = null;
+    for (const e of rows) {
+      if (e.event === "stimulus_onset" && e.stimulusId) on.set(e.stimulusId, e);
+      else if (e.event === "stimulus_end" && e.stimulusId) end.set(e.stimulusId, e);
+      else if (e.event === "player_input") {
+        const k = kv(e.detail, "kind");
+        if (k === "evade") evades.push(T(e));
+        else if (k === "lock_on" || k === "lock_lost") locks.push({ t: T(e), k, id: e.targetId || kv(e.detail, "targetId") });
+      } else if (e.event === "hunt_start") start = e.detail;
+      else if (e.event === "hunt_end") endD = e.detail;
+    }
+    evades.sort((a, b) => a - b);
+    locks.sort((a, b) => a.t - b.t);
+    const firstEvade = (a, b) => { for (const t of evades) { if (t > b) break; if (t >= a) return t; } return null; };
+    const lockedAt = (t) => { let cur = null; for (const l of locks) { if (l.t > t) break; if (l.k === "lock_on") cur = l.id; else if (l.id === cur) cur = null; } return cur; };
+    const firstLock = (id, a, b) => { for (const l of locks) { if (l.t > b) break; if (l.t >= a && l.k === "lock_on" && l.id === id) return l.t; } return null; };
+
+    const kind = kv(start, "kind");
+    const r = {
+      A1: { defence: kind === "defence", kept: null, trials: 0, hits: 0 },
+      A4: { trials: 0, hits: 0, rts: [], passing: 0, fa: 0 },
+      A11v: { trials: 0, hits: 0, margins: [] },
+      perf: { tells: 0, tellsEvaded: 0, roars: 0, caught: 0, spots: [] },
+    };
+    if (r.A1.defence && endD && !UNFINISHED_REASONS[kv(endD, "reason") || ""]) {
+      const k = num(kv(endD, "settlementHp01"));
+      if (k != null) r.A1.kept = Math.max(0, Math.min(1, k));
+    }
+    const threats = [], passing = [];
+    for (const [id, o] of on) {
+      const en = end.get(id);
+      if (!en || en.outcome === "voided") continue;   // still open, or not a fair test
+      const t0 = T(o), t1 = T(en), d = o.detail || "";
+      switch (o.stimulusType) {
+        case "charge": {
+          threats.push([t0, t1]);
+          const ev = firstEvade(t0, t1);
+          const hit = ev != null || kv(en.detail, "evaded") === "true";
+          r.A4.trials++; if (hit) r.A4.hits++;
+          if (ev != null) r.A4.rts.push(ev - t0);
+          break;
+        }
+        case "bolt": {
+          if (kv(d, "shielded") === "true") break;
+          const onCourse = kv(d, "onCourse") === "true", onScreen = kv(d, "onScreen") === "true";
+          const ev = firstEvade(t0, t1);
+          if (onCourse) threats.push([t0, t1]);
+          if (onCourse && !onScreen) {
+            r.A4.trials++;
+            if (ev != null) { r.A4.hits++; r.A4.rts.push(ev - t0); }
+          } else if (onCourse && onScreen) {
+            r.A11v.trials++;
+            if (ev != null) {
+              r.A11v.hits++;
+              const w = num(o.windowMs);
+              if (w != null && w > 0 && kv(d, "windowSrc") === "ttp") r.A11v.margins.push(w - (ev - t0));
+            }
+          } else if (!onCourse && !onScreen) passing.push([t0, t1]);
+          break;
+        }
+        case "settlement_bolt": {
+          const sh = o.targetId;
+          if (!sh) break;
+          r.A1.trials++;
+          if (lockedAt(t0) === sh || firstLock(sh, t0, t0 + 5000) != null) r.A1.hits++;
+          break;
+        }
+        case "telegraph": {
+          if (o.expectedResponse === "evade" || n0(o.windowMs) > 0) { r.perf.tells++; if (kv(en.detail, "evaded") === "true") r.perf.tellsEvaded++; }
+          break;
+        }
+        case "roar": r.perf.roars++; if (kv(en.detail, "result") === "caught") r.perf.caught++; break;
+        case "monster": {
+          const lt = firstLock(o.targetId, t0, t0 + 15000);
+          if (lt != null) r.perf.spots.push(lt - t0);
+          break;
+        }
+      }
+    }
+    // false alarms: an evade while an off-screen bolt was going to pass, with no real threat open
+    for (const [a, b] of passing) {
+      r.A4.passing++;
+      for (const t of evades) {
+        if (t > b) break;
+        if (t >= a && !threats.some(([x, y]) => t >= x && t <= y)) { r.A4.fa++; break; }
+      }
+    }
+    return r;
+  }
+  const UNFINISHED_REASONS = { quit: 1, scene_left: 1, unknown: 1 };
+  function num(v) { if (v == null) return null; const t = String(v).trim().replace(",", "."); return /^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t) ? Number(t) : null; }
+
+  function roundScore(round) {
+    const c = evCache.get(round);
+    if (!c) return null;
+    if (!c.score) c.score = scoreRound(c.rows);
+    return c.score;
+  }
+
+  // --- many hunts -> one summary per attribute ---
+  function summarise(rounds) {
+    const S = {
+      A1: { hunts: 0, keptSum: 0, trials: 0, hits: 0, series: [] },
+      A4: { trials: 0, hits: 0, rts: [], passing: 0, fa: 0, series: [] },
+      A11v: { trials: 0, hits: 0, margins: [], series: [] },
+      perf: { tells: 0, tellsEvaded: 0, roars: 0, caught: 0, spots: [] },
+      scored: 0, perHunt: [],
+    };
+    const ordered = rounds.slice().sort((a, b) => parseTs(a.started) - parseTs(b.started));
+    for (const rd of ordered) {
+      const r = roundScore(rd.round);
+      if (!r) continue;
+      S.scored++;
+      S.perHunt.push({ rd, r });
+      if (r.A1.kept != null) { S.A1.hunts++; S.A1.keptSum += r.A1.kept; S.A1.series.push(r.A1.kept); }
+      S.A1.trials += r.A1.trials; S.A1.hits += r.A1.hits;
+      S.A4.trials += r.A4.trials; S.A4.hits += r.A4.hits; S.A4.rts.push(...r.A4.rts); S.A4.passing += r.A4.passing; S.A4.fa += r.A4.fa;
+      if (r.A4.trials) S.A4.series.push(r.A4.hits / r.A4.trials);
+      S.A11v.trials += r.A11v.trials; S.A11v.hits += r.A11v.hits; S.A11v.margins.push(...r.A11v.margins);
+      if (r.A11v.margins.length) S.A11v.series.push(median(r.A11v.margins) / 1000);
+      for (const k of ["tells", "tellsEvaded", "roars", "caught"]) S.perf[k] += r.perf[k];
+      S.perf.spots.push(...r.perf.spots);
+    }
+    return S;
+  }
+
+  // Headline per attribute: { value, unit, sub, n, series, low } or null when there is nothing to show.
+  function headline(code, S) {
+    if (code === "A1") {
+      const a = S.A1;
+      if (!a.hunts && !a.trials) return { value: "–", sub: "no defence hunts yet", n: 0 };
+      return { value: a.hunts ? Math.round((100 * a.keptSum) / a.hunts) + "%" : "–", unit: "isle kept",
+        sub: "on the isle's attacker " + pct(a.hits, a.trials) + " · " + plural(a.hunts, "defence hunt", "defence hunts"),
+        n: a.trials, series: a.series, low: a.trials < MIN_TRIALS };
+    }
+    if (code === "A4") {
+      const a = S.A4;
+      if (!a.trials) return { value: "–", sub: "no out-of-view threats yet", n: 0 };
+      const dp = dprime(a.hits, a.trials, a.fa, a.passing);
+      return { value: pct(a.hits, a.trials), unit: "reacted before strike",
+        sub: "median " + secs(median(a.rts)) + (dp != null ? " · d′ " + dp.toFixed(2) : "") + " · " + plural(a.trials, "threat", "threats"),
+        n: a.trials, series: a.series, low: a.trials < MIN_TRIALS };
+    }
+    if (code === "A11v") {
+      const a = S.A11v;
+      if (!a.trials) return { value: "–", sub: "no visible incoming fire yet", n: 0 };
+      return { value: a.margins.length ? (median(a.margins) / 1000).toFixed(2) + " s" : "–", unit: "warning margin",
+        sub: "evaded " + pct(a.hits, a.trials) + " of " + plural(a.trials, "visible bolt", "visible bolts"),
+        n: a.trials, series: a.series, low: a.trials < MIN_TRIALS };
+    }
+    return null;
+  }
+
+  function spark(series, w, hgt) {
+    w = w || 64; hgt = hgt || 20;
+    const svg = s("svg", { class: "spark", width: w, height: hgt, viewBox: "0 0 " + w + " " + hgt, "aria-hidden": "true" });
+    if (!series || series.length < 2) return svg;
+    const pts = series.slice(-20);
+    let lo = Math.min(...pts), hi = Math.max(...pts);
+    if (hi - lo < 1e-9) { lo -= 0.5; hi += 0.5; }
+    const x = (i) => 1 + (i * (w - 2)) / (pts.length - 1), y = (v) => hgt - 2 - ((v - lo) / (hi - lo)) * (hgt - 4);
+    let d = "";
+    pts.forEach((v, i) => { d += (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); });
+    svg.append(s("path", { d, fill: "none", stroke: "var(--s2)", "stroke-width": 1.5, "stroke-linejoin": "round" }));
+    svg.append(s("circle", { cx: x(pts.length - 1), cy: y(pts[pts.length - 1]), r: 2, fill: "var(--s2)" }));
+    return svg;
+  }
+
+  function statusChip(a, hl) {
+    if (a.status === "none") return h("span", { class: "chip none", text: "Not captured" });
+    if (hl && hl.low) return h("span", { class: "chip low", title: "Fewer than " + MIN_TRIALS + " trials: too few to trust", text: hl.n ? "Proxy · low data" : "Proxy · no data" });
+    return h("span", { class: "chip proxy", title: "Measured from a hunt event that stands in for the designed stimulus", text: "Proxy" });
+  }
+
+  function proxyCount() { return ATTRS.filter((a) => a.status === "proxy").length; }
+
+  function noteStrip(S, scope) {
+    return h("div", { class: "note-strip" },
+      h("span", null, h("b", { text: proxyCount() + " of 12" }), " attributes have a hunt proxy today; ", h("b", { text: (12 - proxyCount()) + " are not captured" }), " yet (the Handler calls and other designed moments aren't built)."),
+      h("span", { text: S.scored + " " + (S.scored === 1 ? "hunt" : "hunts") + " scored (" + scope + ")" + (state.metricError ? " · event fetch failed: " + state.metricError : "") }),
+      h("span", { text: "Practice hunts, not Trials. Click a card for how it's worked out." }));
+  }
+
+  function attrGrid(S) {
+    const grid = h("div", { class: "attrs" });
+    for (const a of ATTRS) {
+      const hl = headline(a.code, S);
+      const open = state.attrOpen === a.code;
+      const btn = h("button", { class: "attr" + (a.status === "none" ? " off" : ""), type: "button", "aria-expanded": open ? "true" : "false",
+        onclick: () => { state.attrOpen = open ? null : a.code; render(); } },
+        h("div", { class: "top" }, h("span", { class: "code", text: a.code }), statusChip(a, hl)),
+        h("div", { class: "name", text: a.name }));
+      if (hl) {
+        btn.append(h("div", { class: "row" },
+          h("div", { class: "val" }, h("b", { text: hl.value }), hl.unit ? h("span", { text: hl.unit }) : null),
+          spark(hl.series)));
+        btn.append(h("div", { class: "sub", text: hl.sub }));
+      } else {
+        btn.append(h("div", { class: "val" }, h("b", { class: "muted", text: "—" }), h("span", { text: a.headline })));
+        btn.append(h("div", { class: "sub", text: "Needs " + a.need }));
+      }
+      grid.append(btn);
+    }
+    return grid;
+  }
+
+  function detailStats(code, S) {
+    const cells = [];
+    const c = (label, v) => cells.push(h("div", null, h("small", { text: label }), h("b", { text: v })));
+    if (code === "A1") {
+      const a = S.A1;
+      c("Isle kept", a.hunts ? Math.round((100 * a.keptSum) / a.hunts) + "%" : "–"); c("Defence hunts", fmt(a.hunts));
+      c("Shots at isle", fmt(a.trials)); c("On attacker ≤5 s", pct(a.hits, a.trials));
+    } else if (code === "A4") {
+      const a = S.A4, dp = dprime(a.hits, a.trials, a.fa, a.passing);
+      c("Threats", fmt(a.trials)); c("Reacted", pct(a.hits, a.trials)); c("Median reaction", secs(median(a.rts)));
+      c("Passing bolts", fmt(a.passing)); c("False alarms", pct(a.fa, a.passing)); c("d′", dp != null ? dp.toFixed(2) : "–");
+    } else if (code === "A11v") {
+      const a = S.A11v;
+      c("Visible bolts", fmt(a.trials)); c("Evaded", pct(a.hits, a.trials)); c("Median margin", a.margins.length ? secs(median(a.margins)) : "–");
+      c("Margins timed", fmt(a.margins.length));
+    }
+    return cells.length ? h("div", { class: "stats" }, cells) : null;
+  }
+
+  function perHuntTable(code, S) {
+    const rows = S.perHunt.slice().reverse().filter(({ r }) =>
+      code === "A1" ? r.A1.defence : code === "A4" ? r.A4.trials > 0 : r.A11v.trials > 0).slice(0, 12);
+    if (!rows.length) return h("p", { class: "muted", text: "No hunts with this kind of moment yet." });
+    const tb = h("tbody");
+    for (const { rd, r } of rows) {
+      let a, b;
+      if (code === "A1") { a = r.A1.kept != null ? Math.round(r.A1.kept * 100) + "%" : "unfinished"; b = pct(r.A1.hits, r.A1.trials) + " of " + r.A1.trials; }
+      else if (code === "A4") { a = pct(r.A4.hits, r.A4.trials) + " of " + r.A4.trials; b = secs(median(r.A4.rts)); }
+      else { a = pct(r.A11v.hits, r.A11v.trials) + " of " + r.A11v.trials; b = r.A11v.margins.length ? secs(median(r.A11v.margins)) : "–"; }
+      tb.append(h("tr", null, h("td", { class: "when" }, dateTime(rd.started)),
+        state.selected == null ? h("td", null, nameNode(rd.player)) : null,
+        h("td", { text: rd.title || rd.stage || "?" }), h("td", { class: "n", text: a }), h("td", { class: "n", text: b })));
+    }
+    const heads = code === "A1" ? ["Isle kept", "On attacker"] : code === "A4" ? ["Reacted", "Median"] : ["Evaded", "Margin"];
+    return h("div", { class: "tablewrap" }, h("table", null, h("thead", null, h("tr", null, h("th", { text: "Hunt start" }),
+      state.selected == null ? h("th", { text: "Player" }) : null, h("th", { text: "Hunt" }), h("th", { class: "n", text: heads[0] }), h("th", { class: "n", text: heads[1] }))), tb));
+  }
+
+  function detailCard(S) {
+    const a = ATTR[state.attrOpen];
+    if (!a) return null;
+    const left = [h("h4", { text: "Designed hunt moment" }), h("p", { text: a.designed + " Headline: " + a.headline + "." })];
+    if (a.status === "proxy") {
+      left.push(h("h4", { text: "Worked out today from" }), h("p", { text: a.proxy }),
+        h("ul", null, a.uses.map((u) => h("li", null, h("code", { text: u })))));
+      left.push(detailStats(a.code, S));
+    } else {
+      left.push(h("h4", { text: "Status" }), h("p", { text: "Not captured. No event the hunts log today stands in for this attribute, so there is no score rather than a made-up one." }));
+    }
+    const right = [];
+    if (a.status === "proxy") right.push(h("h4", { text: "Per hunt (newest first)" }), perHuntTable(a.code, S));
+    right.push(h("h4", { text: a.status === "proxy" ? "Still missing for the designed score" : "Logging the game needs to add" }),
+      h("ul", null, a.missing.map((m) => h("li", { text: m }))));
+    return h("section", { class: "card detail" },
+      h("header", null, h("h3", { text: a.code + " · " + a.name }),
+        h("button", { class: "feed-tools", type: "button", style: "border:0;background:none;font:inherit;font-size:11px", onclick: () => { state.attrOpen = null; render(); }, text: "Close ✕" })),
+      h("div", { class: "body" }, h("div", null, left), h("div", null, right)));
+  }
+
+  function coverageCard() {
+    const tb = h("tbody");
+    for (const a of ATTRS) {
+      tb.append(h("tr", null,
+        h("td", null, h("b", { text: a.code })),
+        h("td", { text: a.name }),
+        h("td", null, a.status === "proxy" ? h("span", { class: "chip proxy", text: "Proxy" }) : h("span", { class: "chip none", text: "Not captured" })),
+        h("td", null, a.status === "proxy" ? a.uses.map((u, i) => [i ? ", " : "", h("code", { text: u.split(" (")[0] })]) : h("span", { class: "muted", text: "nothing yet" })),
+        h("td", { class: "miss", text: a.missing.join("; ") })));
+    }
+    return card("What the game logs for each attribute", "and what it still needs", h("div", { class: "tablewrap" }, h("table", { class: "cov" },
+      h("thead", null, h("tr", null, h("th", { text: "" }), h("th", { text: "Attribute" }), h("th", { text: "Status" }), h("th", { text: "Uses today" }), h("th", { text: "Logging still missing" }))), tb)));
+  }
+
+  function matrixCard() {
+    const by = new Map();
+    for (const rd of state.rounds.slice(0, METRIC_HUNTS_ALL)) {
+      const k = rd.player || "";
+      if (!by.has(k)) by.set(k, []);
+      by.get(k).push(rd);
+    }
+    const tb = h("tbody");
+    for (const [name, rds] of by) {
+      const S = summarise(rds);
+      tb.append(h("tr", null,
+        h("td", null, h("a", { href: "#p=" + encodeURIComponent(name) }, nameNode(name))),
+        h("td", { class: "n", text: fmt(S.scored) }),
+        ATTRS.map((a) => {
+          if (a.status === "none") return h("td", { class: "ac off", text: "–" });
+          const hl = headline(a.code, S);
+          return h("td", { class: "ac" }, h("b", { text: hl.value }), h("small", { text: hl.n ? "n " + hl.n + (hl.low ? " · low" : "") : "no data" }));
+        })));
+    }
+    return card("Players × attributes", "latest " + METRIC_HUNTS_ALL + " hunts · grey columns are not captured yet",
+      by.size ? h("div", { class: "tablewrap" }, h("table", { class: "matrix" },
+        h("thead", null, h("tr", null, h("th", { text: "Player" }), h("th", { class: "n", text: "Hunts" }),
+          ATTRS.map((a) => h("th", { class: "ac" + (a.status === "none" ? " off" : ""), title: a.name + (a.status === "none" ? " (not captured)" : " (" + a.headline + ")"), text: a.code })))), tb))
+        : h("div", { class: "body empty", text: "No hunts yet." }));
+  }
+
+  function tabs() {
+    const T = [["assess", "Assessment · 12"], ["hunts", "Hunts"], ["feed", "Live feed"]];
+    return h("div", { class: "tabs", role: "tablist", "aria-label": "View" }, T.map(([k, label]) =>
+      h("button", { type: "button", role: "tab", "aria-selected": state.tab === k ? "true" : "false",
+        onclick: () => { if (state.tab === k) return; state.tab = k; try { localStorage.setItem("tdTab", k); } catch (e) { /* private mode */ } render(); } , text: label })));
   }
 
   // --- live event feed ---
@@ -962,7 +1473,7 @@
             const id = "tel_" + pad(++stimN, 4), move = pick(["sweep", "dive"]), w = move === "sweep" ? 1100 : 1300;
             ev("stimulus_onset", "monster=" + hunt.monster + ";move=" + move + ";text=" + (move === "sweep" ? "FIRE SWEEP!" : "DIVE!") + ";boss=true;distance=" + Math.round(120 + rnd() * 200) +
               ";bearing=" + Math.round(rnd() * 180) + ";side=" + pick(["left", "right"]), { stimulusType: "telegraph", stimulusId: id, targetId: m.id, windowMs: w, expectedResponse: "evade" }, 300);
-            ev("stimulus_end", "move=" + move + ";tellMs=" + w + ";evaded=false;endReason=completed", { stimulusType: "telegraph", stimulusId: id, targetId: m.id, outcome: "resolved" }, 300 + w);
+            ev("stimulus_end", "move=" + move + ";tellMs=" + w + ";evaded=" + tf(rnd() < 0.3 + skill * 0.6) + ";endReason=completed", { stimulusType: "telegraph", stimulusId: id, targetId: m.id, outcome: "resolved" }, 300 + w);
           }
           if (hunt.boss && rnd() < 0.03) ev("monster_status", "targetId=" + m.id + ";monster=" + hunt.monster + ";status=" + pick(["ENRAGED", "TIRING", "STAGGERED"]), { targetId: m.id }, 500);
           if (m.hp <= 0) {
@@ -975,6 +1486,23 @@
             ev("loot", "material=" + pick(hunt.loot) + ";count=" + (1 + Math.floor(rnd() * 3)) + ";element=" + hunt.element, null, 900);
             ev("player_input", "kind=lock_lost;targetId=" + m.id + ";heldMs=" + Math.max(0, t + 950 - (m.lockT || t)) + ";targetAlive=false;reason=dead", { targetId: m.id }, 950);
             continue;
+          }
+          // a monster charging a shot from behind (out of view): evade before it fires
+          if (!hunt.boss && rnd() < 0.06) {
+            const id = "chg_" + pad(++stimN, 4), w = 1500;
+            ev("stimulus_onset", "monster=" + hunt.monster + ";element=" + hunt.element + ";boss=false;distance=" + Math.round(60 + rnd() * 80) + ";bearing=" + Math.round(120 + rnd() * 60) + ";side=" + pick(["left", "right"]),
+              { stimulusType: "charge", stimulusId: id, targetId: m.id, windowMs: w, expectedResponse: "evade" }, 100);
+            const react = rnd() < 0.25 + skill * 0.6, at = Math.round(350 + (1 - skill) * 700 + rnd() * 300);
+            if (react) ev("player_input", "kind=evade;msSinceLastBoltOnset=-1;nearestTtpMs=-1;nearestBoltM=-1;incoming=0;liveBolts=0;openCharges=1", null, 100 + at);
+            ev("stimulus_end", "result=fired;chargeMs=" + w + ";evaded=" + tf(react) + ";endReason=completed", { stimulusType: "charge", stimulusId: id, targetId: m.id, outcome: "resolved" }, 100 + w);
+          }
+          // a stray bolt off screen that will pass the plane (no action needed)
+          if (rnd() < 0.08) {
+            const id = "bolt_" + pad(++stimN, 4), w = 1200;
+            ev("stimulus_onset", "shooter=" + hunt.monster + ";element=" + hunt.element + ";homing=false;onCourse=false;windowSrc=range;distance=" + Math.round(50 + rnd() * 60) + ";speed=70;onScreen=false",
+              { stimulusType: "bolt", stimulusId: id, targetId: m.id, windowMs: w, expectedResponse: "evade" }, 650);
+            if (rnd() < 0.3 - skill * 0.2) ev("player_input", "kind=evade;msSinceLastBoltOnset=300;nearestTtpMs=-1;nearestBoltM=40;incoming=0;liveBolts=1;openCharges=0", null, 950);
+            ev("stimulus_end", "result=missed;minDist=" + (12 + rnd() * 20).toFixed(1) + ";durMs=" + w + ";element=" + hunt.element + ";evaded=false;endReason=left_area", { stimulusType: "bolt", stimulusId: id, targetId: m.id, outcome: "expired" }, 650 + w);
           }
           // incoming bolt at the plane
           if (rnd() < (hunt.boss ? 0.4 : 0.2) + threat * 0.04) {
@@ -997,7 +1525,7 @@
                 if (ko >= 3) result = { won: false, reason: "HUNT FAILED" };
               }
             } else if (r < pHit + pDodge) {
-              const at = Math.round(w * 0.55);
+              const at = Math.round(w * (0.75 - skill * 0.45 + (rnd() - 0.5) * 0.2));
               ev("player_input", "kind=evade;msSinceLastBoltOnset=" + at + ";nearestTtpMs=" + (w - at) + ";nearestBoltM=" + Math.round(10 + rnd() * 20) + ";incoming=1;liveBolts=1;openCharges=0", null, on + at);
               ev("dodge", "element=" + hunt.element + ";evadeMs=" + (w - at) + by, { targetId: m.id, stimulusId: id }, end);
               ev("stimulus_end", "result=dodged;minDist=" + (2 + rnd() * 4).toFixed(1) + tail + ";evaded=true" + by + ";endReason=completed", { stimulusType: "bolt", stimulusId: id, targetId: m.id, outcome: "resolved" }, end + 1);
@@ -1213,7 +1741,20 @@
       let res;
       if (path === "players") res = applyQuery(cachePlayers, q);
       else if (path === "hunt_rounds") res = applyQuery(cacheRounds, q);
-      else if (path === "events") {
+      else if (path === "events" && q.round) {
+        // the assessment's per-hunt fetch: round=in.("a","b"), event=in.(x,y), oldest first, paged
+        const ids = new Set((String(q.round).match(/"([^"]*)"/g) || []).map((x) => x.slice(1, -1)));
+        const evs = new Set(String(q.event || "").replace(/^in\.\(|\)$/g, "").split(",").filter(Boolean));
+        const all = [];
+        for (const r of vis) {
+          if (!ids.has(r.round) || (evs.size && !evs.has(r.event))) continue;
+          const d = r.data || {};
+          all.push({ id: r.id, client_utc: r.client_utc, round: r.round, event: r.event, detail: d.detail, stimulusType: d.stimulusType || null,
+            stimulusId: d.stimulusId || null, outcome: d.outcome || null, targetId: d.targetId || null, windowMs: d.windowMs != null ? String(d.windowMs) : null });
+        }
+        const off = Number(q.offset) || 0;
+        res = all.slice(off, off + (Number(q.limit) || 1000));
+      } else if (path === "events") {
         // newest first: walk back from the end, keep rows that pass the filters, stop at the limit
         const flat = [], lim = Number(q.limit) || 40;
         for (let i = vis.length - 1; i >= 0 && flat.length < lim; i--) {

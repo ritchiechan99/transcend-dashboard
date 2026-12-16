@@ -3,8 +3,8 @@
 A single static page (`index.html` + `config.js`, no build step) that shows the hunt telemetry the
 game sends, live, per player name. The app posts its hunt events to a free Supabase database (the
 session rows, every hunt event and one flight sample per second; the 10-per-second flight, aim and
-stick samples stay in the log file on the device). This page reads it back every 5 seconds. It shows
-raw counts only: scoring happens in the backend.
+stick samples stay in the log file on the device). This page reads it back every 5 seconds and works out
+the counts and the attribute scores from those raw rows (the app itself never scores).
 
 Open `index.html` straight away to see it in **demo mode** (generated sample data). It switches to
 live data once `config.js` is filled in. Add `?demo=1` to the address to force demo mode.
@@ -48,6 +48,17 @@ seconds and the live dot shows the last update time. Links to one player look li
 `.../#p=PlayerName`.
 
 ## What the page shows
+
+Each view has three tabs: **Assessment · 12**, **Hunts** and **Live feed** (the last tab you used is remembered).
+
+- **Assessment · 12**: one card per attribute (A1 to A11a). The game still only sends raw events; the page works
+  the numbers out from them (the last 40 hunts for one player, the last 80 for everyone). Cards are either
+  **Proxy** (a hunt event that stands in for the designed moment today: A1 isle kept in defence hunts, A4
+  reacting to threats from out of view, A11v warning margin on visible incoming fire) or **Not captured**
+  (no hunt event for it yet; no number is made up). Click a card for how it is worked out, the per-hunt values
+  and the logging the game still needs. "Low data" means fewer than 10 trials. All players also shows a
+  players × attributes table and a table of what is logged and missing for each attribute. Nothing reads
+  damage or time-to-kill, so crafted parts don't feed any score; hunts are practice, not Warden Trials.
 
 - **Players** (left): every player name, when it was last seen, hunts, hunts won. LIVE marks a
   player with rows in the last 45 seconds.
