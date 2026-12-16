@@ -1491,7 +1491,9 @@
       h("label", { class: "feed-tools" }, "Height ", layerIn, layerOut),
       h("label", { class: "feed-tools" }, "Hide faint ", faintIn),
       gridSel ? h("label", { class: "feed-tools" }, "Grid ", gridSel, h("span", { class: "muted", text: "(demo: compare sizes)" })) : null,
-      h("button", { type: "button", class: "mini-btn", onclick: () => { Object.assign(mapView, { yaw: -38, pitch: 30, zoom: 1 }); drawMap(); }, text: "Reset view" }));
+      h("span", { class: "feed-tools" }, "View ",
+        [["3/4", -38, 30], ["Top", 0, 89], ["Front", 0, 4], ["Side", 90, 4]].map(([t, y, pch]) =>
+          h("button", { type: "button", class: "mini-btn", onclick: () => { Object.assign(mapView, { yaw: y, pitch: pch, zoom: 1 }); drawMap(); }, text: t }))));
     const info = h("div", { id: "mapInfo", class: "map-info" });
     state.mapSet = set;
     const empty = !Object.keys(set.layers).length;
@@ -1522,13 +1524,27 @@
     const U = (x, y, z) => [((x - lo[0]) / S) - sx / S / 2, ((y - lo[1]) * mapView.stretch / S) - sy / S / 2, ((z - lo[2]) / S) - sz / S / 2];
     const cy = Math.cos(mapView.yaw * Math.PI / 180), syw = Math.sin(mapView.yaw * Math.PI / 180);
     const cp = Math.cos(mapView.pitch * Math.PI / 180), sp = Math.sin(mapView.pitch * Math.PI / 180);
-    const scale = Math.min(W, H * 1.6) * 0.62 * mapView.zoom;
-    const P = (u) => {
+    let scale = 1, offX = 0, offY = 0;
+    // view space: x right, y up, z away from the camera (camera at z = -CAM). Positive pitch looks down from above.
+    const CAM = 2.6;
+    const Vw = (u) => {
       const x1 = u[0] * cy - u[2] * syw, z1 = u[0] * syw + u[2] * cy;
-      const y2 = u[1] * cp - z1 * sp, z2 = u[1] * sp + z1 * cp;
-      const f = 2.6 / (2.6 + z2);
-      return [W / 2 + x1 * scale * f, H * 0.54 - y2 * scale * f, z2];
+      return [x1, u[1] * cp + z1 * sp, -u[1] * sp + z1 * cp];
     };
+    const P = (u) => {
+      const v = Vw(u), f = CAM / (CAM + v[2]);
+      return [W / 2 + (v[0] * f - offX) * scale, H / 2 - (v[1] * f - offY) * scale, v[2]];
+    };
+    {   // fit the big cube to the canvas from any angle, then apply the zoom
+      const bx = [lo[0], hi[0]], by = [lo[1], hi[1]], bz = [lo[2], hi[2]];
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const a of bx) for (const b of by) for (const c of bz) {
+        const v = Vw(U(a, b, c)), f = CAM / (CAM + v[2]);
+        x0 = Math.min(x0, v[0] * f); x1 = Math.max(x1, v[0] * f); y0 = Math.min(y0, v[1] * f); y1 = Math.max(y1, v[1] * f);
+      }
+      offX = (x0 + x1) / 2; offY = (y0 + y1) / 2;
+      scale = Math.min((W - 30) / (x1 - x0), (H - 30) / (y1 - y0)) * mapView.zoom;
+    }
     const line = (a, b, color, wdt, dash) => { const p = P(a), q = P(b); g.beginPath(); g.setLineDash(dash || []); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.strokeStyle = color; g.lineWidth = wdt || 1; g.stroke(); g.setLineDash([]); };
     const X0 = U(lo[0], lo[1], lo[2]), X1 = U(hi[0], hi[1], hi[2]);
     // floor grid (one line per small cube) and the big cube's edges
@@ -1575,8 +1591,9 @@
       const alpha = 0.14 + 0.78 * c.t;
       for (const [nrm, idx] of faces) {
         const q = idx.map((i) => V[i]);
-        const area = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]);
-        if (area >= 0) continue;                                     // facing away
+        // facing the camera? (face normal in view space against the ray from the camera to the face)
+        const nv = Vw(nrm), fc = Vw([c.m[0] + nrm[0] * c.hs[0], c.m[1] + nrm[1] * c.hs[1], c.m[2] + nrm[2] * c.hs[2]]);
+        if (nv[0] * fc[0] + nv[1] * fc[1] + nv[2] * (fc[2] + CAM) >= 0) continue;
         const shade = nrm[1] === 1 ? 1.12 : nrm[0] !== 0 ? 0.88 : 0.74;
         const col = c.rgb.map((v) => Math.max(0, Math.min(255, Math.round(v * shade + (1 - c.t) * 70))));
         g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) g.lineTo(q[i][0], q[i][1]); g.closePath();
@@ -1617,7 +1634,7 @@
     cv.addEventListener("pointermove", (e) => {
       if (!drag) return;
       mapView.yaw = drag.yaw + (e.clientX - drag.x) * 0.4;
-      mapView.pitch = Math.max(-5, Math.min(89, drag.pitch + (e.clientY - drag.y) * 0.3));
+      mapView.pitch = Math.max(-89, Math.min(89, drag.pitch + (e.clientY - drag.y) * 0.4));
       drawMap();
     });
     const end = () => { drag = null; };
