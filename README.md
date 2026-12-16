@@ -59,6 +59,10 @@ Each view has three tabs: **Assessment · 12**, **Hunts** and **Live feed** (the
   and the logging the game still needs. "Low data" means fewer than 10 trials. All players also shows a
   players × attributes table and a table of what is logged and missing for each attribute. Nothing reads
   damage or time-to-kill, so crafted parts don't feed any score; hunts are practice, not Warden Trials.
+- Below the cards: a **hunt timeline** (pick a hunt; each moment is a bar from onset to end, coloured by
+  evaded / hit / no reaction / false alarm, with every evade press as a tick), a **trial spread** beeswarm
+  (one dot per trial for A4 reaction time and A11v warning margin; this player in blue against everyone), and a
+  **heatmap** of players × attributes shaded by rank among players (hatched = not captured, dashed = low data).
 
 - **Players** (left): every player name, when it was last seen, hunts, hunts won. LIVE marks a
   player with rows in the last 45 seconds.
